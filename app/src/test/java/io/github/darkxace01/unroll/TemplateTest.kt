@@ -25,6 +25,8 @@ class TemplateTest {
     private fun id() = "i${n++}"
     private fun photos(k: Int) = (0 until k).map { NewPhoto("content://p/$it", if (it % 3 == 0) 3000 else 4000, if (it % 3 == 0) 4000 else 3000) }
     private val info = TripInfo("Lisbon", "12–16 May", "Lisbon", 5)
+    // Story templates join the gallery once their photos are bundled; their layouts are checked from day one.
+    private val every = (Templates.everything + io.github.darkxace01.unroll.model.Stories.all).distinctBy { it.id }
 
     @Test fun thereAreEnoughTemplatesAndIdsAreUnique() {
         assertTrue(Templates.all.size >= 15)
@@ -33,7 +35,7 @@ class TemplateTest {
     }
 
     @Test fun everyTemplateStretchesToAnyNumberOfPhotos() {
-        for (t in Templates.everything) for (k in listOf(0, 1, 3, 8, 25)) {
+        for (t in every) for (k in listOf(0, 1, 3, 8, 25)) {
             val p = Templates.build(t, photos(k), info, "p", "x", 0, ::id)
             assertTrue("${t.id} with $k: ${p.slides} slides", p.slides in 1..MAX_SLIDES)
             val placed = p.items.filterIsInstance<PhotoItem>()
@@ -52,7 +54,7 @@ class TemplateTest {
     }
 
     @Test fun tokensAreFilledIn() {
-        for (t in Templates.everything) {
+        for (t in every) {
             val p = Templates.build(t, photos(4), info, "p", "x", 0, ::id)
             for (txt in p.items.filterIsInstance<TextItem>()) assertFalse("${t.id}: ${txt.text}", txt.text.contains('{'))
             for (st in p.items.filterIsInstance<StickerItem>()) assertFalse("${t.id}: ${st.text}", st.text.orEmpty().contains('{'))
@@ -60,7 +62,7 @@ class TemplateTest {
     }
 
     @Test fun everyStickerATemplateUsesExists() {
-        for (t in Templates.everything) {
+        for (t in every) {
             val p = Templates.build(t, photos(6), info, "p", "x", 0, ::id)
             for (st in p.items.filterIsInstance<StickerItem>()) assertNotNull("${t.id}: ${st.sticker}", Stickers.byId(st.sticker))
         }
@@ -72,7 +74,7 @@ class TemplateTest {
     }
 
     @Test fun everyTemplateWorksInEveryFormat() {
-        for (t in Templates.everything) for (r in Ratio.entries) {
+        for (t in every) for (r in Ratio.entries) {
             val p = Templates.build(t, photos(5), info, "p", "x", 0, ::id, ratio = r)
             assertEquals(r, p.ratio)
             assertTrue(t.id, p.items.isNotEmpty())
@@ -86,7 +88,7 @@ class TemplateTest {
     }
 
     @Test fun everyTemplateSurvivesSaving() {
-        for (t in Templates.everything) {
+        for (t in every) {
             val p = Templates.build(t, photos(5), info, "p", "x", 0, ::id)
             assertEquals(t.id, ProjectJson.decode(ProjectJson.encode(p)), p)
         }

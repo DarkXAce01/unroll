@@ -168,7 +168,7 @@ fun FrameLibrarySheet(p: Project, current: io.github.darkxace01.unroll.model.Pho
                     FrameThumb(
                         f, p,
                         Modifier.fillMaxWidth().aspectRatio(1f)
-                            .border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(13.dp))
+                            .border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, RoundedCornerShape(13.dp))
                             .padding(if (on) 5.dp else 0.dp).clip(RoundedCornerShape(10.dp)).background(Color(p.theme.background.toInt())),
                         FrameLibrary.all.indexOf(f),
                     )
@@ -189,7 +189,7 @@ fun PatternRow(bg: Background, p: Project, onPick: (Pattern) -> Unit) {
             Column(Modifier.clickable { onPick(pt) }) {
                 val on = bg.pattern == pt
                 Canvas(Modifier.height(60.dp).aspectRatio(1f)
-                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else Color(0x22000000), RoundedCornerShape(11.dp))
+                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.onSurface else Color(0x22000000), RoundedCornerShape(11.dp))
                     .padding(if (on) 5.dp else 1.dp).clip(RoundedCornerShape(8.dp))) {
                     drawIntoCanvas { cv ->
                         val c = cv.nativeCanvas

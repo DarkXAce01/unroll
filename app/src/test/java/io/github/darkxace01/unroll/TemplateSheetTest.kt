@@ -48,7 +48,8 @@ class TemplateSheetTest {
         // One sheet per style kit (each row a layout), plus one per hand-made template, all with painted sample photos.
         val only = System.getProperty("sheets.only")?.takeIf { it.isNotEmpty() }
         val photoFirst = io.github.darkxace01.unroll.model.PhotoFirst.templates.groupBy { it.shoot }.values.toList()
-        val groups = (photoFirst + Templates.all.map { listOf(it) } + TemplateKits.kits.map { k -> Templates.everything.filter { it.kit == k.id } })
+        val stories = io.github.darkxace01.unroll.model.Stories.all.groupBy { it.shoot }.values.toList()
+        val groups = (stories + photoFirst + Templates.all.map { listOf(it) } + TemplateKits.kits.map { k -> Templates.everything.filter { it.kit == k.id } })
             .filter { only == null || it.first().id.startsWith(only) || it.first().kit?.startsWith(only) == true }
         for (group in groups) {
             val scale = 0.2f
@@ -56,11 +57,12 @@ class TemplateSheetTest {
             val rows = group.map { t -> Templates.build(t, emptyList(), io.github.darkxace01.unroll.templates.previewInfoFor(t.category), "p", t.name, 0, { "i${n++}" }) }
             val first = rows.first()
             val sw = (first.slideW * scale).toInt(); val sh = (first.slideH * scale).toInt()
-            val bmp = Bitmap.createBitmap((sw + gap) * 5, (sh + gap) * rows.size, Bitmap.Config.ARGB_8888)
+            val cols = if (group.first().id.startsWith("st-")) 8 else 5
+            val bmp = Bitmap.createBitmap((sw + gap) * cols, (sh + gap) * rows.size, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             c.drawColor(0xFF333333.toInt())
             rows.forEachIndexed { r, p ->
-                for (s in 0 until minOf(5, p.slides)) {
+                for (s in 0 until minOf(cols, p.slides)) {
                     c.save()
                     c.translate(s * (sw + gap).toFloat(), r * (sh + gap).toFloat())
                     c.clipRect(0f, 0f, sw.toFloat(), sh.toFloat())
@@ -68,11 +70,11 @@ class TemplateSheetTest {
                     c.translate(-s * p.slideW.toFloat(), 0f)
                     val t = group[r]
                     renderer.draw(c, p, { null }, samples = true,
-                        sampleOrder = io.github.darkxace01.unroll.render.SamplePhotos.order(t.id.hashCode(), io.github.darkxace01.unroll.render.SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.layout == "pano"))
+                        sampleOrder = io.github.darkxace01.unroll.render.SamplePhotos.order(t.id.hashCode(), io.github.darkxace01.unroll.render.SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.wideFirst, lead = t.lead))
                     c.restore()
                 }
             }
-            val name = group.first().shoot?.let { "pf-$it" } ?: group.first().kit ?: group.first().id
+            val name = group.first().shoot?.let { group.first().id.substringBefore('-') + "-$it" } ?: group.first().kit ?: group.first().id
             File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         @Suppress("UNUSED_VARIABLE") val unused = bmps

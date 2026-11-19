@@ -29,34 +29,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-/** Plain Material for now; the Grease Pencil Studio look comes in the UI phase. */
+/** Material, dressed in [Design]: paper, ink, serif titles, and the pencil red for the main action. */
 @Composable
 fun UnrollTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Color(0xFF1D1E22),
+            primary = Design.Pencil,
             onPrimary = Color.White,
-            secondary = Color(0xFFD4432A),
-            background = Color(0xFFF4F3EF),
-            surface = Color(0xFFF4F3EF),
-            onBackground = Color(0xFF1D1E22),
-            onSurface = Color(0xFF1D1E22),
-            onSurfaceVariant = Color(0xFF6A6B70),
+            secondary = Design.Ink,
+            onSecondary = Color.White,
+            background = Design.Paper,
+            surface = Design.Paper,
+            onBackground = Design.Ink,
+            onSurface = Design.Ink,
+            onSurfaceVariant = Design.Muted,
             // Every container neutral and warm, so menus, sheets and chips never pick up Material's lavender.
-            surfaceVariant = Color(0xFFE9E7E1),
-            surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFFFFFFF),
-            surfaceContainer = Color(0xFFFAF9F6),
-            surfaceContainerHigh = Color(0xFFFAF9F6),
-            surfaceContainerHighest = Color(0xFFEDEBE6),
+            surfaceVariant = Design.Sunk,
+            surfaceContainerLowest = Design.Card,
+            surfaceContainerLow = Design.Card,
+            surfaceContainer = Color(0xFFFBFAF8),
+            surfaceContainerHigh = Color(0xFFFBFAF8),
+            surfaceContainerHighest = Color(0xFFEFEDE8),
             surfaceTint = Color.Transparent,
-            primaryContainer = Color(0xFFE9E7E1),
-            onPrimaryContainer = Color(0xFF1D1E22),
-            secondaryContainer = Color(0xFFE9E7E1),
-            onSecondaryContainer = Color(0xFF1D1E22),
+            primaryContainer = Design.Sunk,
+            onPrimaryContainer = Design.Ink,
+            secondaryContainer = Design.Sunk,
+            onSecondaryContainer = Design.Ink,
             outline = Color(0xFFC9C7C1),
-            outlineVariant = Color(0xFFDEDCD6),
+            outlineVariant = Design.Hairline,
         ),
+        typography = Design.typography,
         content = content,
     )
 }

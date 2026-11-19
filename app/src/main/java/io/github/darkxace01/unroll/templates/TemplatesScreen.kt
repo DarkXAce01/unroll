@@ -66,10 +66,11 @@ import kotlinx.coroutines.launch
 
 /** Browse templates, open one to see every slide, remix its colours and format, then use it. */
 @Composable
-fun TemplatesScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+/** [initial]: a template to open straight away (from Home); back from it then leaves the screen. */
+fun TemplatesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, initial: String? = null) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf<Template?>(null) }
+    var open by remember { mutableStateOf(Templates.byId(initial)) }
     var busy by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Triple<Template, Theme, Ratio>?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPick())) { uris ->
@@ -88,10 +89,11 @@ fun TemplatesScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
             TemplateGallery(onPick = { open = it }, modifier = Modifier.weight(1f))
         } else {
-            BackHandler { open = null }
+            val leave = { if (initial != null && t.id == initial) onBack() else open = null }
+            BackHandler { leave() }
             TemplateDetail(
                 t, busy,
-                onBack = { open = null },
+                onBack = { leave() },
                 onOpen = { open = it },
                 onPhotos = { th, r -> pending = Triple(t, th, r); pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onEmpty = { th, r -> scope.launch { busy = true; onOpen(NewProject.fromTemplate(app, t, emptyList(), th, r).id) } },
@@ -114,18 +116,18 @@ private fun TemplateDetail(
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text(t.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(t.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { app.favourites.toggle(t.id) }) { Icon(if (t.id in favs) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Save") }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             // Every slide, swipeable, the way it will look on Instagram; the next one peeks in.
             HorizontalPager(pager, Modifier.fillMaxWidth().padding(top = 4.dp), contentPadding = PaddingValues(start = 24.dp, end = 56.dp), pageSpacing = 10.dp) { i ->
-                Box(Modifier.fillMaxWidth().aspectRatio(ratio.slideW.toFloat() / ratio.slideH).shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))) {
+                Box(Modifier.fillMaxWidth().aspectRatio(ratio.slideW.toFloat() / ratio.slideH).shadow(4.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))) {
                     SlideImage(t, theme, ratio, i, i + 1, Modifier.fillMaxSize())
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${pager.currentPage + 1} / $slides  ·  ${t.sample}+ photos  ·  grows to fit yours", style = MaterialTheme.typography.bodySmall,
+                Text("${pager.currentPage + 1} / $slides  ·  ${t.sample}+ photos  ·  grows to fit yours", style = io.github.darkxace01.unroll.ui.Design.fact,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Dots(slides, pager.currentPage, light = false)
             }
@@ -181,7 +183,7 @@ private fun TemplateDetail(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onEmpty(theme, ratio) }, enabled = !busy) { Text("Empty slots") }
-            Button(onClick = { onPhotos(theme, ratio) }, enabled = !busy, modifier = Modifier.weight(1f).height(52.dp).padding(start = 8.dp)) {
+            Button(onClick = { onPhotos(theme, ratio) }, enabled = !busy, shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f).height(54.dp).padding(start = 8.dp)) {
                 Text(if (busy) "Building…" else "Use with my photos")
             }
         }
@@ -189,4 +191,4 @@ private fun TemplateDetail(
 }
 
 @Composable
-private fun Label(text: String) = Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp))
+private fun Label(text: String) = Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 24.dp, top = 22.dp, bottom = 10.dp))

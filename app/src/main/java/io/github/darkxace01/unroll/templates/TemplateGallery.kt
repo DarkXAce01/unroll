@@ -149,7 +149,7 @@ object Previews {
             c.scale(scale, scale)
             c.translate(-from * p.slideW.toFloat(), 0f)
             c.clipRect(from * p.slideW.toFloat(), 0f, (from + n) * p.slideW.toFloat(), p.slideH.toFloat())
-            r.draw(c, p, { null }, samples = true, sampleOrder = SamplePhotos.order(t.id.hashCode(), SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.layout == "pano"))
+            r.draw(c, p, { null }, samples = true, sampleOrder = SamplePhotos.order(t.id.hashCode(), SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.wideFirst, lead = t.lead))
             cache.put(key, bmp)
             bmp
         }
@@ -206,7 +206,7 @@ fun TemplateCard(t: Template, modifier: Modifier = Modifier, swipe: Boolean = tr
     Column(modifier) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(r.slideW.toFloat() / r.slideH)
-                .shadow(3.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+                .shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
         ) {
             HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
                 val i = if (swipe) page else cover
@@ -216,57 +216,23 @@ fun TemplateCard(t: Template, modifier: Modifier = Modifier, swipe: Boolean = tr
             Heart(t, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
         Text(t.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, start = 2.dp))
-        Text("$slides slides · ${t.sample}+ photos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
+        Text("$slides slides · ${t.sample}+ photos", style = io.github.darkxace01.unroll.ui.Design.fact, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp, top = 2.dp))
     }
 }
-
-/** The big banner: a whole seamless carousel at a glance. */
-@Composable
-private fun FeaturedPager(featured: List<Template>, onPick: (Template) -> Unit) {
-    val pager = rememberPagerState { featured.size }
-    Column {
-        HorizontalPager(pager, contentPadding = PaddingValues(end = 28.dp), pageSpacing = 12.dp) { i ->
-            val t = featured[i]
-            val shown = minOf(3, Previews.slides(t))
-            Column(Modifier.clickable { onPick(t) }) {
-                Box(
-                    Modifier.fillMaxWidth().aspectRatio(shown * t.ratio.slideW.toFloat() / t.ratio.slideH)
-                        .shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)),
-                ) {
-                    SlideImage(t, t.theme, t.ratio, 0, shown, Modifier.fillMaxSize())
-                    // Faint hairlines where Instagram cuts, so it reads as a carousel.
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        for (k in 1 until shown) {
-                            val x = size.width * k / shown
-                            drawLine(Color(0x40FFFFFF), androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1.dp.toPx())
-                        }
-                    }
-                }
-                Row(Modifier.padding(top = 10.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t.name, style = MaterialTheme.typography.titleSmall)
-                        Text("${Previews.slides(t)} slides · seamless", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-        Dots(featured.size, pager.currentPage, Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp), light = false)
-    }
-}
-
-/** Hand-picked for the banner; the ones that show off seamless carousels best. */
-private val featuredIds = listOf("pf-torn-van_couple", "pf-blur-winter_magic", "pf-editorial-city_couple", "pf-clip-van_solo", "pf-mono-wedding_dance", "pf-pano-van_couple", "pf-prints-city_couple")
 
 /** Every template, mixed so neighbours differ: hand-made first, then one of each kit in turn. */
 private val forYou: List<Template> by lazy {
-    val (photoFirst, others) = Templates.everything.partition { it.kit?.startsWith("pf-") == true }
+    val (stories, rest) = Templates.everything.partition { it.kit?.startsWith("st-") == true }
+    val (photoFirst, others) = rest.partition { it.kit?.startsWith("pf-") == true }
     val (hand, kits) = others.partition { it.kit == null }
     // Calm kits before the playful ones; inside each, one of each kit in turn.
     val (playful, calm) = kits.partition { it.kit in io.github.darkxace01.unroll.model.TemplateKits.playful }
     val calmKits = calm.groupBy { it.kit }.values.map { it.toMutableList() }
     val playfulKits = playful.groupBy { it.kit }.values.map { it.toMutableList() }
     buildList {
-        // Photo-first leads: one per shoot in turn, so neighbours are different days and different designs.
+        // Stories lead, then photo-first shoots: one per story in turn, so neighbours are different days and designs.
+        val byStory = stories.groupBy { it.shoot }.values.map { it.toMutableList() }
+        while (byStory.any { it.isNotEmpty() }) for (s in byStory) if (s.isNotEmpty()) add(s.removeAt(0))
         val byShoot = photoFirst.groupBy { it.shoot }.values.map { it.toMutableList() }
         while (byShoot.any { it.isNotEmpty() }) for (s in byShoot) if (s.isNotEmpty()) add(s.removeAt(0))
         addAll(hand)
@@ -341,22 +307,24 @@ fun TemplateGallery(onPick: (Template) -> Unit, modifier: Modifier = Modifier, h
             verticalItemSpacing = 20.dp, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (home) {
-                val featured = featuredIds.mapNotNull { Templates.byId(it) }
                 item(span = StaggeredGridItemSpan.FullLine, key = "featured") {
-                    FeaturedPager(featured, onPick)
+                    Showcase(Featured.hero, onPick, height = 320.dp)
                 }
                 item(span = StaggeredGridItemSpan.FullLine, key = "shelves") {
                     val month = remember { java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1 }
                     Shelves(io.github.darkxace01.unroll.model.Collections.forMonth(month)) { shelf = it.id }
                 }
                 item(span = StaggeredGridItemSpan.FullLine, key = "all") {
-                    Text("All ${all.size} templates", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, start = 2.dp))
+                    Row(Modifier.padding(top = 12.dp, start = 2.dp), verticalAlignment = Alignment.Bottom) {
+                        Text("Everything", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        Text("${all.size} templates", style = io.github.darkxace01.unroll.ui.Design.fact, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                    }
                 }
             } else if (collection != null) {
                 item(span = StaggeredGridItemSpan.FullLine, key = "shelf-head") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(start = 2.dp)) {
-                            Text(collection.title, style = MaterialTheme.typography.titleLarge)
+                            Text(collection.title, style = MaterialTheme.typography.headlineMedium)
                             Text("${collection.line} · ${shown.size} templates", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { shelf = null }) { Icon(Icons.Filled.Close, "Close collection") }
@@ -379,7 +347,7 @@ fun TemplateGallery(onPick: (Template) -> Unit, modifier: Modifier = Modifier, h
 @Composable
 private fun Shelves(list: List<io.github.darkxace01.unroll.model.TemplateCollection>, onOpen: (io.github.darkxace01.unroll.model.TemplateCollection) -> Unit) {
     Column(Modifier.padding(top = 8.dp)) {
-        Text("Collections", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+        Text("Collections", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 2.dp, bottom = 12.dp))
         // Each shelf gets its own cover: the first of its templates no earlier shelf is showing.
         val covers = remember(list) {
             val used = HashSet<String>()

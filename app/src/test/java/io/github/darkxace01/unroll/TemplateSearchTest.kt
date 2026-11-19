@@ -36,7 +36,7 @@ class TemplateSearchTest {
         assertTrue(top("vacay").all { it.category == Category.Travel || it.category == Category.Stationery })
         assertTrue(top("photo dump", 3).all { it.category == Category.Recap })
         assertTrue(top("hiking").first().category == Category.Outdoor)
-        assertTrue(top("panorama").all { it.layout == "seam" || it.layout == "pano" || it.name.contains("Seam", true) || it.name.contains("Panorama", true) })
+        assertTrue(top("panorama").all { it.layout == "seam" || it.layout == "pano" || it.layout == "feature" || it.name.contains("Seam", true) || it.name.contains("Panorama", true) })
     }
 
     @Test fun typosAndPluralsStillWork() {

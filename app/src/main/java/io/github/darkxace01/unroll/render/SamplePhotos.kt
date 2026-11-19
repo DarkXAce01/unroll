@@ -17,13 +17,14 @@ data class SampleCredit(
 
 /**
  * Real photos for template previews, so a template looks the way it will with your own pictures.
- * Decoded at half size (previews never need more) and kept in a small cache.
+ * Story photos (the photo-first templates) decode at full size so previews stay sharp; the older generic
+ * samples decode at half size. The cache grows with the app's heap.
  */
 object SamplePhotos {
     @Volatile private var assets: AssetManager? = null
     @Volatile var credits: List<SampleCredit> = emptyList(); private set
 
-    private val cache = object : LruCache<Int, Bitmap>(28 * 1024 * 1024) {
+    private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 5).coerceIn(28L shl 20, 96L shl 20).toInt()) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
     }
 
@@ -43,7 +44,7 @@ object SamplePhotos {
         val k = Math.floorMod(i, credits.size)
         cache.get(k)?.let { return it }
         val bmp = runCatching {
-            a.open("samples/${credits[k].file}").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 2 }) }
+            a.open("samples/${credits[k].file}").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = if (credits[k].shoot.isEmpty()) 2 else 1 }) }
         }.getOrNull() ?: return null
         cache.put(k, bmp)
         return bmp
@@ -53,14 +54,14 @@ object SamplePhotos {
      * A stable order of photos for one template: photos that suit [tags] first, shuffled by [seed] so
      * neighbouring templates don't all show the same beach.
      */
-    fun order(seed: Int, tags: Set<String>, shoot: String? = null, wideFirst: Boolean = false): IntArray {
+    fun order(seed: Int, tags: Set<String>, shoot: String? = null, wideFirst: Boolean = false, lead: Int? = null): IntArray {
         if (credits.isEmpty()) return IntArray(0)
         if (shoot != null) {
             val own = credits.indices.filter { credits[it].shoot == shoot }
             if (own.isNotEmpty()) {
                 // A layout that opens across two slides starts on the shoot's widest photo.
-                val lead = if (wideFirst) own.maxBy { credits[it].w.toFloat() / credits[it].h } else null
-                return (listOfNotNull(lead) + own.filter { it != lead }).toIntArray()
+                val first = lead?.let { own.getOrNull(it) } ?: if (wideFirst) own.maxBy { credits[it].w.toFloat() / credits[it].h } else null
+                return (listOfNotNull(first) + own.filter { it != first }).toIntArray()
             }
         }
         val rnd = java.util.Random(seed.toLong())

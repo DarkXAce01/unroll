@@ -40,8 +40,13 @@ class Template(
     val layout: String? = null,
     /** The photo shoot its preview shows (bundled samples tagged with it), so the example looks like one real day. */
     val shoot: String? = null,
+    /** Which of the shoot's photos the preview starts with (the rest keep their order), or null. */
+    val lead: Int? = null,
     val build: TemplateBuilder.() -> Unit,
 ) {
+    /** Opens on a photo across two slides, so the preview leads with its shoot's widest photo (stories keep their own order). */
+    val wideFirst get() = layout == "pano"
+
     fun matches(q: String): Boolean {
         val hay = "$name ${category.label} $tags ${theme.name}".lowercase()
         return q.lowercase().split(' ').filter { it.isNotBlank() }.all { it in hay }
@@ -117,6 +122,10 @@ class TemplateBuilder(
         font: FontRole = FontRole.Body, color: ColorRole = ColorRole.Ink, align: TextAlign = TextAlign.Center,
         bold: Boolean = false, spacing: Float = 0f, pill: ColorRole? = null, rotation: Float = 0f, day: Int = 0,
         lineHeight: Float = 1.1f, anim: Anim? = null,
+        /** A fixed typeface instead of the theme's [font] role (it then stays put when the theme changes). */
+        face: FontKey? = null,
+        /** A soft drop shadow, for words laid over a photo. */
+        shadow: Float = 0f,
     ): TextItem {
         val str = fill(s, day)
         val lines = str.count { it == '\n' } + 1
@@ -124,7 +133,7 @@ class TemplateBuilder(
         val h = size * lineHeight * lines + pad * 2
         val t = TextItem(
             newId(), Frame(cx * W, cy * H, w * W, h, rotation), str, size = size, align = align, bold = bold, letterSpacing = spacing,
-            lineHeight = lineHeight, colorRole = color, fontRole = font, pillRole = pill, anim = anim,
+            lineHeight = lineHeight, colorRole = color, fontRole = if (face == null) font else null, font = face ?: FontKey.Sans, pillRole = pill, anim = anim, shadow = shadow,
         )
         items += t
         return t
@@ -182,7 +191,7 @@ object Templates {
     fun byId(id: String?) = everything.firstOrNull { it.id == id }
 
     /** The hand-made templates plus every kit × layout. */
-    val everything: List<Template> by lazy { PhotoFirst.templates + all + TemplateKits.generated }
+    val everything: List<Template> by lazy { Stories.templates + PhotoFirst.templates + all + TemplateKits.generated }
 
     private val rise = Anim(AnimKind.Rise, 0.1f, 0.6f)
     private val pop = Anim(AnimKind.Pop, 0.25f, 0.5f)

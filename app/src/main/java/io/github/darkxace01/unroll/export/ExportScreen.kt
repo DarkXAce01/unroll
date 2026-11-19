@@ -145,7 +145,13 @@ fun ExportScreen(p: Project, onBack: () -> Unit) {
             if (progress >= 0f) {
                 Text("Saving ${p.slides} slides…", style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            } else savedNote?.let { Text("✓ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } else savedNote?.let {
+                // The app's one grease-pencil moment: the loop draws itself round the finished save.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    io.github.darkxace01.unroll.ui.greasepencil.GreasePencilLoop(Modifier.size(30.dp), key = it)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
+                }
+            }
             Button(onClick = { withSlides { Share.toInstagram(context, it) } }, enabled = progress < 0f, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(ToolIcons.Instagram, null, Modifier.size(20.dp)); Text("  Post to Instagram")
             }

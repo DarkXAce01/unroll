@@ -40,7 +40,7 @@ A Grease Pencil Studio app. See [PLAN.md](PLAN.md) for the product plan and road
 - Unlimited undo and redo. Projects save themselves
 
 **Templates & themes**
-- **227 templates** in 20 categories: 16 hand-made ones plus 22 style kits × 12 layouts. Browse one calm feed
+- **322 templates** in 20 categories: 38 story templates, 15 photo-first, hand-made ones and 22 style kits × 12 layouts. Browse one calm feed
   (featured carousels, then every template two by two, previewed with real photos), search by meaning: about 60,000 English words packed as GloVe word vectors (6 MB, offline), so "roommates", "picnic" or "bachelorette" find the right looks without being listed; typos and half-typed words work, gibberish finds nothing, save favourites, swipe through every slide before using one, remix it in any of 12
   colour themes and any of 4 formats. Each one stretches to any number of photos, or starts with
   empty slots you tap to fill. Title, dates and place come from the photos themselves
@@ -65,6 +65,16 @@ A Grease Pencil Studio app. See [PLAN.md](PLAN.md) for the product plan and road
 - A face (Play build, found on the phone with ML Kit) or text sitting on a cut is outlined in red, with a
   one-tap fix that moves it the shortest way off the cut
 - Photos too small for their frame are flagged before they look soft on Instagram
+
+**Story templates**
+- 38 templates designed around 11 whole stories: Paris, Rome, Tokyo, beach days, a day in my life, a month
+  of autumn, the holidays, a city date, van life and winter. Each is previewed with one camera roll of real HD photos (no photo repeats), colour-graded to
+  look like it came from one phone, and with words that belong to it: "[03]" indexes, "croissant.jpg",
+  "7:10 am", a love letter to the month
+- Nine story designs: memory book (spine title, taped prints, handwritten captions), monthly recap
+  (newsprint, the month huge across the first cut), day in my life (one timeline through every slide),
+  four corners, camera roll (folders, file names, photo windows), feature (a landscape behind a grid over the
+  cut), love letter, scrapbook grid and clean collage
 
 **Photo-first templates**
 - Templates where the photos are the design: torn-paper seams, prints over a soft blurred copy, editorial white space, loose prints, word grids, black & white, wide openers and clipped prints

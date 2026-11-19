@@ -38,6 +38,10 @@ object Collections {
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
-    fun templates(c: TemplateCollection, from: List<Template>, v: WordVectors? = TemplateSearch.vectors): List<Template> =
-        TemplateSearch.search(c.query + " ", from, v)
+    /** The best matches for the whole query first; when a few templates match every word, each word's own matches follow. */
+    fun templates(c: TemplateCollection, from: List<Template>, v: WordVectors? = TemplateSearch.vectors): List<Template> {
+        val best = TemplateSearch.search(c.query + " ", from, v)
+        if (best.size >= 6) return best
+        return (best + c.query.split(' ').flatMap { TemplateSearch.search("$it ", from, v) }).distinctBy { it.id }
+    }
 }

@@ -36,6 +36,12 @@ import io.github.darkxace01.unroll.app
 import io.github.darkxace01.unroll.support.SupportLine
 import io.github.darkxace01.unroll.ui.ChipRow
 import io.github.darkxace01.unroll.ui.SectionLabel
+import io.github.darkxace01.unroll.ui.Design
+import io.github.darkxace01.unroll.ui.greasepencil.PromiseLine
+import io.github.darkxace01.unroll.ui.greasepencil.StudioLockup
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -86,6 +92,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 14.dp))
                         }
                         item {
+                            Text("Fonts: Instrument Serif, Geist Mono, Anybody, Archivo, Bebas Neue, Bricolage Grotesque, Caveat, Courier Prime, DM Serif Display, Pacifico, Playfair Display, Reenie Beanie and VT323, each under the SIL Open Font License 1.1.",
+                                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 14.dp))
+                        }
+                        item {
                             Text("Template previews use these freely licensed photos from Wikimedia Commons and Pixabay. Tap one to see its source.",
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 10.dp))
                         }
@@ -99,6 +109,18 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 },
             )
+            Column(Modifier.fillMaxWidth().padding(top = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                StudioLockup(ink = MaterialTheme.colorScheme.onSurface, fonts = Design.studio)
+                Spacer(Modifier.height(14.dp))
+                PromiseLine(
+                    buildList {
+                        add("Every feature free"); add("No watermark"); add("No account")
+                        if (!app.ads.supported) add("No internet") else add("Ads only if you ask")
+                    },
+                    BuildConfig.VERSION_NAME, appName = "Unroll", color = MaterialTheme.colorScheme.onSurfaceVariant, showLoop = false,
+                    style = androidx.compose.ui.text.TextStyle(fontFamily = Design.Mono, fontSize = 10.sp, letterSpacing = 0.8.sp),
+                )
+            }
         }
     }
 }
