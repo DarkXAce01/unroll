@@ -127,8 +127,8 @@ private fun TemplateDetail(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${pager.currentPage + 1} / $slides  ·  ${t.sample}+ photos  ·  grows to fit yours", style = io.github.darkxace01.unroll.ui.Design.fact,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text("${pager.currentPage + 1} / $slides · ${t.sample}+ photos", style = io.github.darkxace01.unroll.ui.Design.fact,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1)
                 Dots(slides, pager.currentPage, light = false)
             }
 
