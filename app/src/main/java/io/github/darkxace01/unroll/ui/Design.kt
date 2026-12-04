@@ -25,6 +25,20 @@ object Design {
     val Hairline = Color(0xFFDDDBD5)
     /** Grease pencil red on light backgrounds. */
     val Pencil = Color(0xFFD4432A)
+    /** A warning or notice row: the pencil red washed out. */
+    val PencilWash = Color(0xFFFBE9E4)
+
+    /** The same studio at night: true-neutral greys, warm off-white ink, the brighter red for dark grounds. */
+    object Night {
+        val Paper = Color(0xFF151515)
+        val Card = Color(0xFF1D1D1D)
+        val Sunk = Color(0xFF262626)
+        val Ink = Color(0xFFEDECE8)
+        val Muted = Color(0xFF9E9C97)
+        val Hairline = Color(0xFF2E2E2E)
+        val Pencil = Color(0xFFE5553A)
+        val PencilWash = Color(0xFF3A211B)
+    }
 
     val Serif = FontFamily(
         Font(R.font.instrument_serif, FontWeight.Normal, FontStyle.Normal),

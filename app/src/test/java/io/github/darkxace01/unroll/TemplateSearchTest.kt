@@ -14,7 +14,7 @@ val testVectors: io.github.darkxace01.unroll.model.WordVectors by lazy {
 }
 
 class TemplateSearchTest {
-    private val all = Templates.everything
+    private val all = SearchFixture.templates
     private fun s(q: String) = TemplateSearch.search(q, all, testVectors)
     private fun top(q: String, n: Int = 8) = s(q).take(n)
 

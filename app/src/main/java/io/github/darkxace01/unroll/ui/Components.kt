@@ -5,6 +5,7 @@ import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,39 +31,67 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-/** Material, dressed in [Design]: paper, ink, serif titles, and the pencil red for the main action. */
+/** Material, dressed in [Design]: paper, ink, serif titles, and the pencil red for the main action. Follows the system's dark mode. */
 @Composable
-fun UnrollTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Design.Pencil,
-            onPrimary = Color.White,
-            secondary = Design.Ink,
-            onSecondary = Color.White,
-            background = Design.Paper,
-            surface = Design.Paper,
-            onBackground = Design.Ink,
-            onSurface = Design.Ink,
-            onSurfaceVariant = Design.Muted,
-            // Every container neutral and warm, so menus, sheets and chips never pick up Material's lavender.
-            surfaceVariant = Design.Sunk,
-            surfaceContainerLowest = Design.Card,
-            surfaceContainerLow = Design.Card,
-            surfaceContainer = Color(0xFFFBFAF8),
-            surfaceContainerHigh = Color(0xFFFBFAF8),
-            surfaceContainerHighest = Color(0xFFEFEDE8),
-            surfaceTint = Color.Transparent,
-            primaryContainer = Design.Sunk,
-            onPrimaryContainer = Design.Ink,
-            secondaryContainer = Design.Sunk,
-            onSecondaryContainer = Design.Ink,
-            outline = Color(0xFFC9C7C1),
-            outlineVariant = Design.Hairline,
-        ),
-        typography = Design.typography,
-        content = content,
+fun UnrollTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val colors = if (dark) darkColorScheme(
+        primary = Design.Night.Pencil,
+        onPrimary = Color.White,
+        secondary = Design.Night.Ink,
+        onSecondary = Design.Night.Paper,
+        background = Design.Night.Paper,
+        surface = Design.Night.Paper,
+        onBackground = Design.Night.Ink,
+        onSurface = Design.Night.Ink,
+        onSurfaceVariant = Design.Night.Muted,
+        surfaceVariant = Design.Night.Sunk,
+        surfaceContainerLowest = Design.Night.Card,
+        surfaceContainerLow = Design.Night.Card,
+        surfaceContainer = Color(0xFF1A1A1A),
+        surfaceContainerHigh = Color(0xFF1F1F1F),
+        surfaceContainerHighest = Color(0xFF2A2A2A),
+        surfaceTint = Color.Transparent,
+        primaryContainer = Design.Night.Sunk,
+        onPrimaryContainer = Design.Night.Ink,
+        secondaryContainer = Design.Night.Sunk,
+        onSecondaryContainer = Design.Night.Ink,
+        tertiaryContainer = Design.Night.PencilWash,
+        onTertiaryContainer = Design.Night.Ink,
+        outline = Color(0xFF4A4A48),
+        outlineVariant = Design.Night.Hairline,
+    ) else lightColorScheme(
+        primary = Design.Pencil,
+        onPrimary = Color.White,
+        secondary = Design.Ink,
+        onSecondary = Color.White,
+        background = Design.Paper,
+        surface = Design.Paper,
+        onBackground = Design.Ink,
+        onSurface = Design.Ink,
+        onSurfaceVariant = Design.Muted,
+        // Every container neutral and warm, so menus, sheets and chips never pick up Material's lavender.
+        surfaceVariant = Design.Sunk,
+        surfaceContainerLowest = Design.Card,
+        surfaceContainerLow = Design.Card,
+        surfaceContainer = Color(0xFFFBFAF8),
+        surfaceContainerHigh = Color(0xFFFBFAF8),
+        surfaceContainerHighest = Color(0xFFEFEDE8),
+        surfaceTint = Color.Transparent,
+        primaryContainer = Design.Sunk,
+        onPrimaryContainer = Design.Ink,
+        secondaryContainer = Design.Sunk,
+        onSecondaryContainer = Design.Ink,
+        tertiaryContainer = Design.PencilWash,
+        onTertiaryContainer = Design.Ink,
+        outline = Color(0xFFC9C7C1),
+        outlineVariant = Design.Hairline,
     )
+    MaterialTheme(colorScheme = colors, typography = Design.typography, content = content)
 }
+
+/** A thin edge that shows on both paper and night: swatches, tiles, chips. */
+@Composable
+fun edge(alpha: Float = 0.2f): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
 
 /** Colours offered everywhere a colour is picked. */
 val Swatches: List<Long> = listOf(
@@ -80,7 +110,7 @@ fun ColorRow(selected: Long?, onPick: (Long) -> Unit, modifier: Modifier = Modif
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(Color(c.toInt()))
-                    .border(if (c == selected) 3.dp else 1.dp, if (c == selected) Color(0xFF2F6FED) else Color(0x33000000), CircleShape)
+                    .border(if (c == selected) 3.dp else 1.dp, if (c == selected) Color(0xFF2F6FED) else edge(), CircleShape)
                     .clickable { onPick(c) },
             )
         }

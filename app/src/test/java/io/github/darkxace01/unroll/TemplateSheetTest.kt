@@ -9,7 +9,6 @@ import android.graphics.Shader
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.darkxace01.unroll.model.NewPhoto
-import io.github.darkxace01.unroll.model.TemplateKits
 import io.github.darkxace01.unroll.model.Templates
 import io.github.darkxace01.unroll.model.TripInfo
 import io.github.darkxace01.unroll.render.Fonts
@@ -45,19 +44,17 @@ class TemplateSheetTest {
         }.toMap()
         var n = 0
         io.github.darkxace01.unroll.render.SamplePhotos.init(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().assets)
-        // One sheet per style kit (each row a layout), plus one per hand-made template, all with painted sample photos.
+        // One sheet per story: a row per design, each built with the story's own photos, as the gallery shows it.
         val only = System.getProperty("sheets.only")?.takeIf { it.isNotEmpty() }
-        val photoFirst = io.github.darkxace01.unroll.model.PhotoFirst.templates.groupBy { it.shoot }.values.toList()
-        val stories = io.github.darkxace01.unroll.model.Stories.all.groupBy { it.shoot }.values.toList()
-        val groups = (stories + photoFirst + Templates.all.map { listOf(it) } + TemplateKits.kits.map { k -> Templates.everything.filter { it.kit == k.id } })
-            .filter { only == null || it.first().id.startsWith(only) || it.first().kit?.startsWith(only) == true }
+        val groups = io.github.darkxace01.unroll.model.Stories.all.groupBy { it.shoot }.values.toList()
+            .filter { g -> only == null || g.first().id.startsWith(only) || g.first().shoot == only || only.split(',').contains(g.first().shoot) }
         for (group in groups) {
             val scale = 0.2f
             val gap = 10
-            val rows = group.map { t -> Templates.build(t, emptyList(), io.github.darkxace01.unroll.templates.previewInfoFor(t.category), "p", t.name, 0, { "i${n++}" }) }
+            val rows = group.map { t -> Templates.build(t, io.github.darkxace01.unroll.render.SamplePhotos.standIns(t), io.github.darkxace01.unroll.templates.previewInfoFor(t.category), "p", t.name, 0, { "i${n++}" }) }
             val first = rows.first()
             val sw = (first.slideW * scale).toInt(); val sh = (first.slideH * scale).toInt()
-            val cols = if (group.first().id.startsWith("st-")) 8 else 5
+            val cols = 8
             val bmp = Bitmap.createBitmap((sw + gap) * cols, (sh + gap) * rows.size, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             c.drawColor(0xFF333333.toInt())
@@ -69,12 +66,11 @@ class TemplateSheetTest {
                     c.scale(scale, scale)
                     c.translate(-s * p.slideW.toFloat(), 0f)
                     val t = group[r]
-                    renderer.draw(c, p, { null }, samples = true,
-                        sampleOrder = io.github.darkxace01.unroll.render.SamplePhotos.order(t.id.hashCode(), io.github.darkxace01.unroll.render.SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.wideFirst, lead = t.lead))
+                    renderer.draw(c, p, { null }, samples = true, sampleOrder = io.github.darkxace01.unroll.render.SamplePhotos.orderFor(t))
                     c.restore()
                 }
             }
-            val name = group.first().shoot?.let { group.first().id.substringBefore('-') + "-$it" } ?: group.first().kit ?: group.first().id
+            val name = "st-" + group.first().shoot
             File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         @Suppress("UNUSED_VARIABLE") val unused = bmps

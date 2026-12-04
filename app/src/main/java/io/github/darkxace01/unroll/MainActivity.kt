@@ -7,6 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.IntentCompat
 import io.github.darkxace01.unroll.ui.UnrollTheme
@@ -19,11 +23,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) take(intent)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         setContent {
-            UnrollTheme { UnrollRoot(shared.value, onSharedDone = { shared.value = emptyList() }) }
+            val look by app.prefs.settings.collectAsState()
+            val dark = when (look.appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+            // Bar icons follow the app's choice, not just the phone's.
+            LaunchedEffect(dark) {
+                val t = android.graphics.Color.TRANSPARENT
+                val bar = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+                enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+            }
+            UnrollTheme(dark) { UnrollRoot(shared.value, onSharedDone = { shared.value = emptyList() }) }
         }
     }
 

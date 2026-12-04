@@ -228,7 +228,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         val ph = read(listOf(uri)).firstOrNull() ?: return@launch
         val p = _project.value ?: return@launch
         val old = p.item(id) as? PhotoItem ?: return@launch
-        commit(p.replace(old.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, crop = io.github.darkxace01.unroll.model.Crop(), faces = ph.faces, takenAt = ph.takenAt, lat = ph.lat, lng = ph.lng)))
+        val next = p.replace(old.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, crop = io.github.darkxace01.unroll.model.Crop(), faces = ph.faces, takenAt = ph.takenAt, lat = ph.lat, lng = ph.lng))
+        // Its blurred copy behind (a twin) shows the same picture.
+        val twin = next.item(old.id + io.github.darkxace01.unroll.render.Renderer.TWIN) as? PhotoItem
+        commit(if (twin == null) next else next.replace(twin.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, faces = ph.faces)))
         lookForFaces(ph.uri)
     }
 

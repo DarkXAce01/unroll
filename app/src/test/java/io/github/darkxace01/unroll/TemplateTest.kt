@@ -8,8 +8,6 @@ import io.github.darkxace01.unroll.model.PhotoItem
 import io.github.darkxace01.unroll.model.Ratio
 import io.github.darkxace01.unroll.model.StickerItem
 import io.github.darkxace01.unroll.model.Stickers
-import io.github.darkxace01.unroll.model.TemplateKits
-import io.github.darkxace01.unroll.model.TitleSpec
 import io.github.darkxace01.unroll.model.Templates
 import io.github.darkxace01.unroll.model.TextItem
 import io.github.darkxace01.unroll.model.Themes
@@ -19,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class TemplateTest {
     private var n = 0
@@ -28,10 +27,21 @@ class TemplateTest {
     // Story templates join the gallery once their photos are bundled; their layouts are checked from day one.
     private val every = (Templates.everything + io.github.darkxace01.unroll.model.Stories.all).distinctBy { it.id }
 
-    @Test fun thereAreEnoughTemplatesAndIdsAreUnique() {
-        assertTrue(Templates.all.size >= 15)
-        assertTrue("${Templates.everything.size} templates", Templates.everything.size >= 200)
-        assertEquals(Templates.everything.size, Templates.everything.map { it.id }.toSet().size)
+    @Test fun oneTemplatePerStoryAndIdsAreUnique() {
+        val ts = Templates.everything
+        assertEquals(ts.size, ts.map { it.id }.toSet().size)
+        assertEquals(io.github.darkxace01.unroll.model.Stories.ready.size, ts.size)
+        // Every template shows its own shoot: no two share one.
+        assertEquals(ts.size, ts.mapNotNull { it.shoot }.toSet().size)
+        assertEquals(every.size, every.map { it.id }.toSet().size)
+    }
+
+    @Test fun noPhotoIsInTwoTemplates() {
+        val credits = File("src/main/assets/samples/credits.json").readText()
+        val sources = Regex("\"source\": \"([^\"?]+)").findAll(credits).map { it.groupValues[1] }.toList()
+        assertEquals(sources.groupBy { it }.filterValues { it.size > 1 }.keys.toString(), sources.size, sources.toSet().size)
+        // And every template's shoot is bundled.
+        for (t in Templates.everything) assertTrue("${t.id}: no photos for ${t.shoot}", credits.contains("\"shoot\": \"${t.shoot}\""))
     }
 
     @Test fun everyTemplateStretchesToAnyNumberOfPhotos() {
@@ -66,11 +76,6 @@ class TemplateTest {
             val p = Templates.build(t, photos(6), info, "p", "x", 0, ::id)
             for (st in p.items.filterIsInstance<StickerItem>()) assertNotNull("${t.id}: ${st.sticker}", Stickers.byId(st.sticker))
         }
-        for (k in TemplateKits.kits) {
-            for (d in k.deco + k.captionStickers + listOfNotNull(k.tape)) assertNotNull("${k.id}: $d", Stickers.byId(d))
-            (k.title as? TitleSpec.Sticker)?.let { assertNotNull("${k.id} title", Stickers.byId(it.id)) }
-            for (l in k.layouts.orEmpty()) assertTrue("${k.id}: $l", TemplateKits.layouts.any { it.id == l })
-        }
     }
 
     @Test fun everyTemplateWorksInEveryFormat() {
@@ -83,7 +88,7 @@ class TemplateTest {
 
     @Test fun searchFindsTemplates() {
         assertTrue(Templates.everything.any { it.matches("beach") })
-        assertTrue(Templates.everything.filter { it.matches("film strip") }.isNotEmpty())
+        assertTrue(Templates.everything.any { it.matches("paris") })
         assertTrue(Templates.everything.none { it.matches("zzzz") })
     }
 
@@ -95,16 +100,17 @@ class TemplateTest {
     }
 
     @Test fun switchingThemeRecoloursRoleItems() {
-        val p = Templates.build(Templates.all.first(), photos(3), info, "p", "x", 0, ::id)
+        val t = io.github.darkxace01.unroll.model.Stories.all.first { it.layout == "journal" }
+        val p = Templates.build(t, photos(3), info, "p", "x", 0, ::id)
         val text = p.items.filterIsInstance<TextItem>().first { it.colorRole == ColorRole.Ink }
-        assertEquals(Themes.Paper.ink, p.color(text.color, text.colorRole))
+        assertEquals(t.theme.ink, p.color(text.color, text.colorRole))
         val q = p.copy(theme = Themes.Midnight)
         assertEquals(Themes.Midnight.ink, q.color(text.color, text.colorRole))
         assertEquals(Themes.Midnight.head, q.font(text.font, text.fontRole).takeIf { text.fontRole == io.github.darkxace01.unroll.model.FontRole.Head } ?: Themes.Midnight.head)
     }
 
     @Test fun slotsListsEmptyOnes() {
-        val p = Templates.build(Templates.all.first(), emptyList(), info, "p", "x", 0, ::id)
-        assertEquals(p.items.filterIsInstance<PhotoItem>().size, p.slots().size)
+        val p = Templates.build(io.github.darkxace01.unroll.model.Stories.all.first(), emptyList(), info, "p", "x", 0, ::id)
+        assertEquals(p.items.filterIsInstance<PhotoItem>().count { !it.id.endsWith("~twin") }, p.slots().size)
     }
 }

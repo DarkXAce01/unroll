@@ -16,6 +16,8 @@ data class Settings(
     val alsoPanorama: Boolean = false,
     /** Tips and ads watched, all time. Only used to say thank you. */
     val supported: Int = 0,
+    /** "system", "light" or "dark". */
+    val appearance: String = "system",
 )
 
 class Prefs(context: Context) {
@@ -33,6 +35,7 @@ class Prefs(context: Context) {
         jpegQuality = sp.getInt("jpegQuality", 95),
         alsoPanorama = sp.getBoolean("alsoPanorama", false),
         supported = sp.getInt("supported", 0),
+        appearance = sp.getString("appearance", null) ?: "system",
     )
 
     fun update(f: (Settings) -> Settings) {
@@ -46,6 +49,7 @@ class Prefs(context: Context) {
             .putInt("jpegQuality", s.jpegQuality)
             .putBoolean("alsoPanorama", s.alsoPanorama)
             .putInt("supported", s.supported)
+            .putString("appearance", s.appearance)
             .apply()
         _now.value = s
     }

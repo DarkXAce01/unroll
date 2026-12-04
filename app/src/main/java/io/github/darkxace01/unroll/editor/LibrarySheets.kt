@@ -1,5 +1,6 @@
 package io.github.darkxace01.unroll.editor
 
+import io.github.darkxace01.unroll.ui.edge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -189,7 +190,7 @@ fun PatternRow(bg: Background, p: Project, onPick: (Pattern) -> Unit) {
             Column(Modifier.clickable { onPick(pt) }) {
                 val on = bg.pattern == pt
                 Canvas(Modifier.height(60.dp).aspectRatio(1f)
-                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.onSurface else Color(0x22000000), RoundedCornerShape(11.dp))
+                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.onSurface else edge(0.14f), RoundedCornerShape(11.dp))
                     .padding(if (on) 5.dp else 1.dp).clip(RoundedCornerShape(8.dp))) {
                     drawIntoCanvas { cv ->
                         val c = cv.nativeCanvas

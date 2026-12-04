@@ -196,6 +196,11 @@ data class PhotoItem(
     val lat: Double? = null,
     val lng: Double? = null,
     override val anim: Anim? = null,
+    /**
+     * Part of the background: a full-bleed photo behind everything else. The background sheet can swap
+     * these out for the plain colour or texture ([Background.photos]) and back again.
+     */
+    val backdrop: Boolean = false,
 ) : Item {
     override fun withFrame(f: Frame) = copy(frame = f)
     val aspect get() = srcW.toFloat() / srcH.coerceAtLeast(1)
@@ -346,6 +351,8 @@ data class Background(
     val color2Role: ColorRole? = null,
     /** A texture laid over the colour, running unbroken across every slide. */
     val pattern: Pattern = Pattern.None,
+    /** Show the backdrop photos ([PhotoItem.backdrop]); off, the colour and texture show instead. */
+    val photos: Boolean = true,
 )
 
 /** Background textures, drawn by the app in the theme's muted colour. */
@@ -389,7 +396,10 @@ data class Project(
     fun sendToBack(id: String) = item(id)?.let { copy(items = listOf(it) + items.filterNot { i -> i.id == id }) } ?: this
 
     /** Topmost item under a canvas point. */
-    fun hit(x: Float, y: Float, tolerance: Float = 0f): Item? = items.lastOrNull { it.hits(x, y, tolerance) }
+    fun hit(x: Float, y: Float, tolerance: Float = 0f): Item? = items.lastOrNull { shown(it) && it.hits(x, y, tolerance) }
+
+    /** False for backdrop photos while the background shows its colour instead. */
+    fun shown(item: Item) = background.photos || !(item is PhotoItem && item.backdrop)
 
     /** The slide a canvas x falls in. */
     fun slideAt(x: Float) = (x / slideW).toInt().coerceIn(0, slides - 1)
@@ -423,7 +433,7 @@ data class Project(
     fun font(own: FontKey, role: FontRole?): FontKey = role?.let { theme.font(it) } ?: own
 
     /** Empty template slots, left to right. */
-    fun slots(): List<PhotoItem> = items.filterIsInstance<PhotoItem>().filter { it.isEmpty }.sortedWith(compareBy({ slideAt(it.frame.cx) }, { it.frame.top }, { it.frame.left }))
+    fun slots(): List<PhotoItem> = items.filterIsInstance<PhotoItem>().filter { it.isEmpty && !it.id.endsWith("~twin") }.sortedWith(compareBy({ slideAt(it.frame.cx) }, { it.frame.top }, { it.frame.left }))
 
     /** Adds an empty slide after [index] (−1 = at the start), pushing everything after it right. */
     fun insertSlide(index: Int): Project {

@@ -70,6 +70,17 @@ object SamplePhotos {
         return (fit + rest).toIntArray()
     }
 
+    /** The photos a template's preview shows, in order (indices into [credits]): its own shoot. */
+    fun orderFor(t: io.github.darkxace01.unroll.model.Template): IntArray =
+        order(t.id.hashCode(), tagsFor(t.category.name), t.shoot, wideFirst = t.wideFirst, lead = t.lead)
+
+    /**
+     * Stand-ins for a template's preview photos: no picture yet (the renderer fills in the samples), but
+     * each one's real size, so the template lays them out exactly as it would those photos.
+     */
+    fun standIns(t: io.github.darkxace01.unroll.model.Template): List<io.github.darkxace01.unroll.model.NewPhoto> =
+        if (t.shoot == null) emptyList() else orderFor(t).filter { credits[it].shoot == t.shoot }.map { io.github.darkxace01.unroll.model.NewPhoto("", credits[it].w, credits[it].h) }
+
     /** Which kinds of photo suit a template category. */
     fun tagsFor(category: String): Set<String> = when (category) {
         "Travel", "Story", "Recap", "Film", "Instant" -> setOf("beach", "city", "sunset", "nature", "night")

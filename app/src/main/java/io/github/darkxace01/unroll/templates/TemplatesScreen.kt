@@ -1,5 +1,6 @@
 package io.github.darkxace01.unroll.templates
 
+import io.github.darkxace01.unroll.ui.edge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -139,7 +140,7 @@ private fun TemplateDetail(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { theme = th }) {
                         Box(
                             Modifier.size(48.dp).border(if (on) 2.dp else 0.dp, if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
-                                .padding(if (on) 4.dp else 0.dp).clip(CircleShape).border(1.dp, Color(0x1A000000), CircleShape),
+                                .padding(if (on) 4.dp else 0.dp).clip(CircleShape).border(1.dp, edge(0.12f), CircleShape),
                         ) {
                             Row(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f).fillMaxSize().background(Color(th.background.toInt())))
@@ -171,8 +172,8 @@ private fun TemplateDetail(
             }
 
             val similar = remember(t.id) {
-                Templates.everything.filter { it.id != t.id && ((t.kit != null && it.kit == t.kit) || (t.layout != null && it.layout == t.layout) || it.category == t.category) }
-                    .sortedBy { if (it.kit == t.kit) 0 else if (it.category == t.category) 1 else 2 }.take(10)
+                Templates.everything.filter { it.id != t.id && (it.category == t.category || it.layout == t.layout) }
+                    .sortedBy { if (it.category == t.category) 0 else 1 }.take(10)
             }
             Label("More like this")
             LazyRow(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

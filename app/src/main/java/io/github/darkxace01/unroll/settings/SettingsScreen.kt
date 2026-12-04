@@ -58,6 +58,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("Show where Instagram cuts", s.showCuts) { v -> app.prefs.update { it.copy(showCuts = v) } }
             Toggle("Snap to cuts and other photos", s.snapping) { v -> app.prefs.update { it.copy(snapping = v) } }
 
+            SectionLabel("Appearance")
+            ChipRow(listOf("system", "light", "dark"), s.appearance, { mapOf("system" to "Like the phone", "light" to "Paper", "dark" to "Night")[it] ?: it },
+                { v -> app.prefs.update { it.copy(appearance = v) } }, Modifier.padding(vertical = 4.dp))
+
             SectionLabel("Export")
             Text("JPEG quality", style = MaterialTheme.typography.bodyMedium)
             ChipRow(listOf(90, 95, 100), s.jpegQuality, { "$it" }, { q -> app.prefs.update { it.copy(jpegQuality = q) } }, Modifier.padding(vertical = 4.dp))

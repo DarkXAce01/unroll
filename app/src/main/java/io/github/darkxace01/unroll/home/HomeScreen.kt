@@ -139,7 +139,7 @@ fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onTemplates: (S
 private fun Thumb(p: Project) {
     val app = LocalContext.current.app
     val bmp by produceState<Bitmap?>(null, p.updated) { value = runCatching { app.exporter.renderSlide(p, 0, 0.3f) }.getOrNull() }
-    Box(Modifier.fillMaxWidth().aspectRatio(p.slideW.toFloat() / p.slideH).shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE6E4DE))) {
+    Box(Modifier.fillMaxWidth().aspectRatio(p.slideW.toFloat() / p.slideH).shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }

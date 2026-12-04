@@ -117,6 +117,7 @@ fun LayoutSheet(
 @Composable
 private fun GridThumb(g: Grid, ratio: Ratio, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
+    val paper = MaterialTheme.colorScheme.surface
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(4.dp)) {
         androidx.compose.foundation.Canvas(
             Modifier.height(64.dp).aspectRatio(ratio.slideW.toFloat() / ratio.slideH)
@@ -129,7 +130,7 @@ private fun GridThumb(g: Grid, ratio: Ratio, onClick: () -> Unit) {
                 val t = pad + c.top * h + if (c.top > 0f) gap / 2 else 0f
                 val r = pad + c.right * w - if (c.right < 1f) gap / 2 else 0f
                 val b = pad + c.bottom * h - if (c.bottom < 1f) gap / 2 else 0f
-                if (i > 0 && g == Grid.Inset) drawRoundRect(androidx.compose.ui.graphics.Color.White, androidx.compose.ui.geometry.Offset(l - 2, t - 2), androidx.compose.ui.geometry.Size(r - l + 4, b - t + 4), androidx.compose.ui.geometry.CornerRadius(3f))
+                if (i > 0 && g == Grid.Inset) drawRoundRect(paper, androidx.compose.ui.geometry.Offset(l - 2, t - 2), androidx.compose.ui.geometry.Size(r - l + 4, b - t + 4), androidx.compose.ui.geometry.CornerRadius(3f))
                 drawRoundRect(ink.copy(alpha = if (i == 0) 0.32f else 0.22f + 0.05f * (i % 3)), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(r - l, b - t), androidx.compose.ui.geometry.CornerRadius(3f))
             }
         }
@@ -138,7 +139,16 @@ private fun GridThumb(g: Grid, ratio: Ratio, onClick: () -> Unit) {
 }
 
 @Composable
-fun BackgroundSheet(bg: Background, theme: io.github.darkxace01.unroll.model.Theme, photoColors: List<Long>, onPreview: (Background) -> Unit, onDone: (Background) -> Unit) = SheetBody {
+fun BackgroundSheet(
+    bg: Background, theme: io.github.darkxace01.unroll.model.Theme, photoColors: List<Long>, onPreview: (Background) -> Unit, onDone: (Background) -> Unit,
+    /** The project has full-bleed backdrop photos, so the background can be those or a plain colour. */
+    hasBackdrop: Boolean = false,
+) = SheetBody {
+    if (hasBackdrop) {
+        SectionLabel("Behind everything")
+        ChipRow(listOf(true, false), bg.photos, { if (it) "Photos" else "Colour & texture" }, { onDone(bg.copy(photos = it)) })
+        if (bg.photos) return@SheetBody
+    }
     SectionLabel("Background")
     ChipRow(BackgroundKind.entries, bg.kind, { if (it == BackgroundKind.Solid) "Colour" else "Gradient" }, { onDone(bg.copy(kind = it)) })
     if (photoColors.isNotEmpty()) {

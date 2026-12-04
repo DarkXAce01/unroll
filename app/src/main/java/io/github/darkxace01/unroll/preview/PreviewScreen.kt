@@ -57,7 +57,7 @@ fun PreviewScreen(p: Project, onBack: () -> Unit, onExport: () -> Unit) {
     val pager = rememberPagerState { p.slides }
     var playing by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Text("Preview", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -66,7 +66,7 @@ fun PreviewScreen(p: Project, onBack: () -> Unit, onExport: () -> Unit) {
         }
         // A feed post header, so it reads as a real post.
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFDDDDDD)))
+            Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
             Text("you", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 10.dp))
         }
         if (playing) {
@@ -76,13 +76,13 @@ fun PreviewScreen(p: Project, onBack: () -> Unit, onExport: () -> Unit) {
         }
         HorizontalPager(pager, Modifier.fillMaxWidth().aspectRatio(p.slideW.toFloat() / p.slideH)) { i ->
             val b = slides.getOrNull(i)
-            Box(Modifier.fillMaxSize().background(Color(0xFFEEEEEE))) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
                 if (b != null) Image(b.asImageBitmap(), "Slide ${i + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             }
         }
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.Center) {
             repeat(p.slides) { i ->
-                Box(Modifier.padding(2.dp).size(6.dp).clip(CircleShape).background(if (i == pager.currentPage) Color(0xFF2F6FED) else Color(0xFFCCCCCC)))
+                Box(Modifier.padding(2.dp).size(6.dp).clip(CircleShape).background(if (i == pager.currentPage) Color(0xFF2F6FED) else MaterialTheme.colorScheme.outline))
             }
         }
         Text("${pager.currentPage + 1} / ${p.slides}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
@@ -96,10 +96,10 @@ private fun GridTile(p: Project, first: Bitmap?) {
         Text("On your profile", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             // Profile tiles are 3:4; a 4:5 or 1:1 post is cropped from the middle.
-            Box(Modifier.width(100.dp).aspectRatio(3f / 4f).background(Color(0xFFEEEEEE))) {
+            Box(Modifier.width(100.dp).aspectRatio(3f / 4f).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 if (first != null) Image(first.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            repeat(2) { Box(Modifier.width(100.dp).aspectRatio(3f / 4f).background(Color(0xFFF2F2F2))) }
+            repeat(2) { Box(Modifier.width(100.dp).aspectRatio(3f / 4f).background(MaterialTheme.colorScheme.surfaceContainerHighest)) }
         }
     }
 }

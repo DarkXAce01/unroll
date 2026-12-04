@@ -129,7 +129,7 @@ class Renderer(val fonts: Fonts) {
             }
         }
         for (item in p.items) {
-            if (item.id == skipId) continue
+            if (item.id == skipId || !p.shown(item)) continue
             val l = look?.invoke(item) ?: Look.Still
             if (l.alpha <= 0.001f) continue
             val save = c.save()

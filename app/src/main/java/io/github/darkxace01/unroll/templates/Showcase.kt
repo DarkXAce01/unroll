@@ -42,12 +42,7 @@ import kotlinx.coroutines.delay
 /** The templates shown off first, on Home and at the top of the gallery: whole stories, best first. */
 object Featured {
     private val ids = listOf(
-        "st-journal-paris", "st-letter-city_couple", "st-recap-autumn", "st-journal-van_couple", "st-timeline-dayinlife",
-        "st-letter-winter_magic", "st-letter-rome", "st-feature-beach", "st-files-van_solo", "st-corners-van_couple",
-        "st-files-tokyo", "st-letter-winter", "st-corners-paris", "st-scrap-rome", "st-clean-beach",
-        // Until every story's photos are in, the photo-first shoots fill in.
-        "pf-torn-van_couple", "pf-blur-winter_magic", "pf-editorial-city_couple", "pf-clip-van_solo", "pf-mono-wedding_dance",
-        "pf-pano-van_couple", "pf-prints-city_couple",
+        "st-beach", "st-paris", "st-city_couple", "st-autumn", "st-van_couple", "st-winter_magic", "st-tokyo",
     )
     val hero: List<Template> by lazy { ids.mapNotNull { Templates.byId(it) }.take(7) }
 }

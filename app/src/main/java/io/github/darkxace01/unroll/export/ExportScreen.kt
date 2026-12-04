@@ -148,7 +148,7 @@ fun ExportScreen(p: Project, onBack: () -> Unit) {
             } else savedNote?.let {
                 // The app's one grease-pencil moment: the loop draws itself round the finished save.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    io.github.darkxace01.unroll.ui.greasepencil.GreasePencilLoop(Modifier.size(30.dp), key = it)
+                    io.github.darkxace01.unroll.ui.greasepencil.GreasePencilLoop(Modifier.size(30.dp), key = it, color = MaterialTheme.colorScheme.primary)
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
                 }
             }

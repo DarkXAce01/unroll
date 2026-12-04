@@ -1,5 +1,6 @@
 package io.github.darkxace01.unroll.editor
 
+import io.github.darkxace01.unroll.ui.edge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +59,7 @@ fun RoleRow(theme: Theme, selected: ColorRole?, onPick: (ColorRole) -> Unit) {
             FilterChip(
                 selected = r == selected, onClick = { onPick(r) },
                 label = { Text(r.label) },
-                leadingIcon = { Box(Modifier.size(16.dp).clip(CircleShape).background(Color(theme.color(r).toInt())).border(1.dp, Color(0x33000000), CircleShape)) },
+                leadingIcon = { Box(Modifier.size(16.dp).clip(CircleShape).background(Color(theme.color(r).toInt())).border(1.dp, edge(), CircleShape)) },
             )
         }
     }
@@ -69,7 +70,7 @@ fun RoleRow(theme: Theme, selected: ColorRole?, onPick: (ColorRole) -> Unit) {
 private fun ThemeSwatch(t: Theme, selected: Boolean, onClick: () -> Unit) {
     Column(Modifier.width(76.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFF2F6FED) else Color(0x22000000), RoundedCornerShape(10.dp)),
+            Modifier.clip(RoundedCornerShape(10.dp)).border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFF2F6FED) else edge(0.14f), RoundedCornerShape(10.dp)),
         ) {
             listOf(t.background, t.paper, t.ink, t.accent).forEach { c -> Box(Modifier.width(17.dp).height(44.dp).background(Color(c.toInt()))) }
         }

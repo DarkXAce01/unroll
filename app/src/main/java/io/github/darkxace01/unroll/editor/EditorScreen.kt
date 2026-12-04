@@ -242,7 +242,8 @@ fun EditorScreen(projectId: String, onBack: () -> Unit, onPreview: () -> Unit, o
                     LaunchedEffect(p.id) { colors = Palette.fromPhotos(app, p) }
                     Text("Texture", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 6.dp))
                     Box(Modifier.padding(horizontal = 20.dp)) { PatternRow(p.background, p) { pt -> vm.background(p.background.copy(pattern = pt)) } }
-                    BackgroundSheet(p.background, p.theme, colors, onPreview = vm::previewBackground, onDone = vm::background)
+                    BackgroundSheet(p.background, p.theme, colors, onPreview = vm::previewBackground, onDone = vm::background,
+                        hasBackdrop = p.items.any { it is io.github.darkxace01.unroll.model.PhotoItem && it.backdrop })
                 }
                 Sheet.Adjust -> (cur as? PhotoItem)?.let { AdjustSheet(it, { n -> vm.previewItem(n) }, vm::endGesture, { n -> vm.updateItem(n) }) }
                 Sheet.Style -> (cur as? PhotoItem)?.let {
@@ -375,7 +376,7 @@ private fun NoticeBar(notices: List<Notice>, onFix: (String) -> Unit, onFixAll: 
     if (notices.isEmpty()) return
     val cuts = notices.filterIsInstance<Notice.OnCut>()
     val soft = notices.filterIsInstance<Notice.Soft>()
-    Surface(color = Color(0xFFFBE9E4), modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = MaterialTheme.shapes.medium) {
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             cuts.distinctBy { it.itemId }.take(2).forEach { n ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

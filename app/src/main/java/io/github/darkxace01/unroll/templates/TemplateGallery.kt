@@ -112,7 +112,7 @@ object Previews {
     fun build(t: Template, theme: Theme = t.theme, ratio: Ratio = t.ratio): Project {
         val key = "${t.id}|${theme.name}|${theme.accent}|${ratio.name}"
         built.get(key)?.let { return it }
-        return Templates.build(t, emptyList(), previewInfoFor(t.category), "preview", t.name, 0, { java.util.UUID.randomUUID().toString() }, theme = theme, ratio = ratio)
+        return Templates.build(t, SamplePhotos.standIns(t), previewInfoFor(t.category), "preview", t.name, 0, { java.util.UUID.randomUUID().toString() }, theme = theme, ratio = ratio)
             .also { built.put(key, it) }
     }
 
@@ -149,7 +149,7 @@ object Previews {
             c.scale(scale, scale)
             c.translate(-from * p.slideW.toFloat(), 0f)
             c.clipRect(from * p.slideW.toFloat(), 0f, (from + n) * p.slideW.toFloat(), p.slideH.toFloat())
-            r.draw(c, p, { null }, samples = true, sampleOrder = SamplePhotos.order(t.id.hashCode(), SamplePhotos.tagsFor(t.category.name), t.shoot, wideFirst = t.wideFirst, lead = t.lead))
+            r.draw(c, p, { null }, samples = true, sampleOrder = SamplePhotos.orderFor(t))
             cache.put(key, bmp)
             bmp
         }
@@ -220,29 +220,13 @@ fun TemplateCard(t: Template, modifier: Modifier = Modifier, swipe: Boolean = tr
     }
 }
 
-/** Every template, mixed so neighbours differ: hand-made first, then one of each kit in turn. */
+/** Every template, the featured ones first; then the rest alternating category, so neighbours differ. */
 private val forYou: List<Template> by lazy {
-    val (stories, rest) = Templates.everything.partition { it.kit?.startsWith("st-") == true }
-    val (photoFirst, others) = rest.partition { it.kit?.startsWith("pf-") == true }
-    val (hand, kits) = others.partition { it.kit == null }
-    // Calm kits before the playful ones; inside each, one of each kit in turn.
-    val (playful, calm) = kits.partition { it.kit in io.github.darkxace01.unroll.model.TemplateKits.playful }
-    val calmKits = calm.groupBy { it.kit }.values.map { it.toMutableList() }
-    val playfulKits = playful.groupBy { it.kit }.values.map { it.toMutableList() }
+    val hero = io.github.darkxace01.unroll.templates.Featured.hero
+    val rest = Templates.everything.filter { it !in hero }.groupBy { it.category }.values.map { it.toMutableList() }
     buildList {
-        // Stories lead, then photo-first shoots: one per story in turn, so neighbours are different days and designs.
-        val byStory = stories.groupBy { it.shoot }.values.map { it.toMutableList() }
-        while (byStory.any { it.isNotEmpty() }) for (s in byStory) if (s.isNotEmpty()) add(s.removeAt(0))
-        val byShoot = photoFirst.groupBy { it.shoot }.values.map { it.toMutableList() }
-        while (byShoot.any { it.isNotEmpty() }) for (s in byShoot) if (s.isNotEmpty()) add(s.removeAt(0))
-        addAll(hand)
-        for (byKit in listOf(calmKits, playfulKits)) {
-            var round = 0
-            while (byKit.any { it.isNotEmpty() }) {
-                for (k in byKit) if (k.isNotEmpty()) add(k.removeAt((round * 5) % k.size))
-                round++
-            }
-        }
+        addAll(hero)
+        while (rest.any { it.isNotEmpty() }) for (c in rest) if (c.isNotEmpty()) add(c.removeAt(0))
     }
 }
 
@@ -312,7 +296,7 @@ fun TemplateGallery(onPick: (Template) -> Unit, modifier: Modifier = Modifier, h
                 }
                 item(span = StaggeredGridItemSpan.FullLine, key = "shelves") {
                     val month = remember { java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1 }
-                    Shelves(io.github.darkxace01.unroll.model.Collections.forMonth(month)) { shelf = it.id }
+                    Shelves(io.github.darkxace01.unroll.model.Collections.forMonth(month).filter { io.github.darkxace01.unroll.model.Collections.templates(it, forYou).size >= 3 }) { shelf = it.id }
                 }
                 item(span = StaggeredGridItemSpan.FullLine, key = "all") {
                     Row(Modifier.padding(top = 12.dp, start = 2.dp), verticalAlignment = Alignment.Bottom) {
@@ -346,6 +330,7 @@ fun TemplateGallery(onPick: (Template) -> Unit, modifier: Modifier = Modifier, h
 /** The season's collections: a short row of covers, each opening its shelf. */
 @Composable
 private fun Shelves(list: List<io.github.darkxace01.unroll.model.TemplateCollection>, onOpen: (io.github.darkxace01.unroll.model.TemplateCollection) -> Unit) {
+    if (list.isEmpty()) return
     Column(Modifier.padding(top = 8.dp)) {
         Text("Collections", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 2.dp, bottom = 12.dp))
         // Each shelf gets its own cover: the first of its templates no earlier shelf is showing.

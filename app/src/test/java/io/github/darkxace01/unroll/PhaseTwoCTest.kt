@@ -7,7 +7,6 @@ import io.github.darkxace01.unroll.model.Grid
 import io.github.darkxace01.unroll.model.Layouts
 import io.github.darkxace01.unroll.model.PhotoItem
 import io.github.darkxace01.unroll.model.Project
-import io.github.darkxace01.unroll.model.TemplateKits
 import io.github.darkxace01.unroll.model.Templates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,19 +36,6 @@ class PhaseTwoCTest {
         assertTrue((out.item("p1") as PhotoItem).frame.w < p.slideW * 0.5f)
     }
 
-    @Test fun newLayoutsBuildForEveryKitThatUsesThem() {
-        for (id in listOf("triptych", "rows", "inset", "bento")) {
-            val ts = Templates.everything.filter { it.layout == id }
-            assertTrue("$id has no templates", ts.size >= 3)
-            var n = 0
-            for (t in ts) {
-                val p = Templates.build(t, emptyList(), io.github.darkxace01.unroll.model.TripInfo(), "p", t.name, 0, { "i${n++}" })
-                assertTrue("${t.id} has no photo slots", p.items.count { it is PhotoItem } >= 4)
-            }
-        }
-        assertTrue(TemplateKits.layouts.size >= 16)
-    }
-
     @Test fun collectionsFollowTheSeason() {
         assertEquals("holidays", Collections.forMonth(12).first().id)
         assertTrue(Collections.forMonth(7).any { it.id == "summer" })
@@ -59,7 +45,7 @@ class PhaseTwoCTest {
 
     @Test fun everyCollectionHasEnoughTemplates() {
         for (c in Collections.all) {
-            val ts = Collections.templates(c, Templates.everything, testVectors)
+            val ts = Collections.templates(c, SearchFixture.templates, testVectors)
             assertTrue("${c.id}: ${ts.size}", ts.size >= 6)
         }
     }
