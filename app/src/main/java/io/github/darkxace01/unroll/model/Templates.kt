@@ -121,11 +121,19 @@ class TemplateBuilder(
      * A copy of [of] (same picture) in the box [l]..[r] × [t]..[b], drawn *under* it: for a blurred,
      * enlarged backdrop of the photo itself. Doesn't use up a photo.
      */
-    fun twin(of: PhotoItem, l: Float, t: Float, r: Float, b: Float, adjust: Adjust = Adjust(blur = 0.85f, exposure = -0.12f), backdrop: Boolean = true): PhotoItem {
-        val frame = Frame((l + r) / 2 * W, (t + b) / 2 * H, (r - l) * W, (b - t) * H)
-        val item = of.copy(id = of.id + "~twin", frame = frame, style = PhotoStyle(), adjust = adjust, anim = null, backdrop = backdrop)
+    fun twin(
+        of: PhotoItem, l: Float, t: Float, r: Float, b: Float, adjust: Adjust = Adjust(blur = 0.85f, exposure = -0.12f), backdrop: Boolean = true,
+        /** Which part of the picture it shows (a zoomed-in detail), and how it's framed. */
+        crop: Crop = Crop(), style: PhotoStyle = PhotoStyle(), rotation: Float = 0f,
+        /** Drawn on top of everything so far instead of under its photo (a detail on a later slide). */
+        over: Boolean = false, anim: Anim? = null,
+    ): PhotoItem {
+        val frame = Frame((l + r) / 2 * W, (t + b) / 2 * H, (r - l) * W, (b - t) * H, rotation)
+        val n = items.count { it is PhotoItem && isTwin(it.id) && twinSource(it.id) == of.id }
+        val id = of.id + TWIN_MARK + if (n == 0) "" else "$n"
+        val item = of.copy(id = id, frame = frame, style = style, adjust = adjust, crop = crop, anim = anim, backdrop = backdrop)
         val i = items.indexOf(of)
-        if (i >= 0) items.add(i, item) else items += item
+        if (i >= 0 && !over) items.add(i, item) else items += item
         return item
     }
 
@@ -155,6 +163,21 @@ class TemplateBuilder(
         val s = ShapeItem(newId(), Frame(cx * W, cy * H, w, h, rotation), kind, stroke = stroke, colorRole = color, anim = anim)
         items += s
         return s
+    }
+
+    /** A paint chip (a box [w]×[h] canvas px) in colour [k] of [of]'s picture, lightest first: it follows when the photo is swapped. */
+    fun chip(of: PhotoItem, k: Int, cx: Float, cy: Float, w: Float, h: Float, kind: ShapeKind = ShapeKind.Rect, rotation: Float = 0f, anim: Anim? = null): ShapeItem {
+        val s = ShapeItem(newId(), Frame(cx * W, cy * H, w, h, rotation), kind, color = theme.muted, swatchOf = of.id, swatch = k, anim = anim)
+        items += s
+        return s
+    }
+
+    /** The hex code of chip [k] of [of]'s picture, as text. */
+    fun hex(of: PhotoItem, k: Int, cx: Float, cy: Float, w: Float, size: Float, color: ColorRole = ColorRole.Ink, align: TextAlign = TextAlign.Center, face: FontKey = FontKey.Mono, anim: Anim? = null): TextItem {
+        val t = text("#COLOUR", cx, cy, w, size, FontRole.Body, color, align, spacing = 0.04f, face = face, anim = anim)
+        val c = t.copy(swatchOf = of.id, swatch = k)
+        items[items.indexOf(t)] = c
+        return c
     }
 
     /** A sticker [w] canvas px wide (height from its shape), centred at ([cx] slides, [cy] of the height). */

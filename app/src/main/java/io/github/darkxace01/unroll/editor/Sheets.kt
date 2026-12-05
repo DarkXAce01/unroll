@@ -240,7 +240,7 @@ private val fontFamilies = mapOf(
 fun TextSheet(t: TextItem, theme: io.github.darkxace01.unroll.model.Theme, onLive: (TextItem) -> Unit, onCommit: (TextItem) -> Unit, onDone: () -> Unit, onPickFill: () -> Unit = {}) = SheetBody {
     OutlinedTextField(
         value = t.text,
-        onValueChange = { onLive(t.copy(text = it)) },
+        onValueChange = { onLive(t.copy(text = it, swatchOf = null)) },
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Text") },
         minLines = 1,
@@ -262,10 +262,11 @@ fun TextSheet(t: TextItem, theme: io.github.darkxace01.unroll.model.Theme, onLiv
     }
     SectionLabel("Colour")
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-        FilterChip(selected = t.fill != null, onClick = onPickFill, label = { Text(if (t.fill != null) "Photo inside ✓  change" else "Fill with a photo") })
-        if (t.fill != null) TextButton(onClick = { onCommit(t.copy(fill = null)) }) { Text("Plain colour") }
+        val filled = t.fill != null || t.fillOf != null
+        FilterChip(selected = filled, onClick = onPickFill, label = { Text(if (filled) "Photo inside ✓  change" else "Fill with a photo") })
+        if (filled) TextButton(onClick = { onCommit(t.copy(fill = null, fillOf = null)) }) { Text("Plain colour") }
     }
-    if (t.fill == null) {
+    if (t.fill == null && t.fillOf == null) {
         RoleRow(theme, t.colorRole) { onCommit(t.copy(colorRole = it)) }
         ColorRow(if (t.colorRole == null) t.color else null, { onCommit(t.copy(color = it, colorRole = null)) }, Modifier.padding(top = 8.dp))
     }
@@ -273,6 +274,18 @@ fun TextSheet(t: TextItem, theme: io.github.darkxace01.unroll.model.Theme, onLiv
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipRow(TextAlign.entries, t.align, { it.name.replace("Start", "Left").replace("End", "Right") }, { onCommit(t.copy(align = it)) })
     }
+    FilterChip(
+        selected = t.ring,
+        onClick = {
+            // A ring needs a square box just big enough for the words to close round the circle.
+            val size = if (t.ring) t.size else maxOf(t.size, 44f)
+            val r = (t.text.length + 2) * size * 0.72f / (2 * Math.PI.toFloat())
+            val side = if (t.ring) t.frame.w else 2 * (r + size * 0.75f)
+            onCommit(t.copy(ring = !t.ring, size = size, frame = t.frame.copy(w = side, h = if (t.ring) size * t.lineHeight * 1.2f else side)))
+        },
+        label = { Text(if (t.ring) "Round a circle ✓" else "Round a circle") },
+        modifier = Modifier.padding(top = 8.dp),
+    )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Bold", Modifier.weight(1f)); Switch(t.bold, { onCommit(t.copy(bold = it)) })
     }
@@ -293,8 +306,9 @@ fun TextSheet(t: TextItem, theme: io.github.darkxace01.unroll.model.Theme, onLiv
 @Composable
 fun ShapeSheet(s: ShapeItem, theme: io.github.darkxace01.unroll.model.Theme, onPreview: (ShapeItem) -> Unit, onDone: () -> Unit, onCommit: (ShapeItem) -> Unit) = SheetBody {
     SectionLabel("Colour")
-    RoleRow(theme, s.colorRole) { onCommit(s.copy(colorRole = it)) }
-    ColorRow(if (s.colorRole == null) s.color else null, { onCommit(s.copy(color = it, colorRole = null)) }, Modifier.padding(top = 8.dp))
+    if (s.swatchOf != null) Text("Takes its colour from a photo. Pick one below to set your own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+    RoleRow(theme, if (s.swatchOf != null) null else s.colorRole) { onCommit(s.copy(colorRole = it, swatchOf = null)) }
+    ColorRow(if (s.colorRole == null && s.swatchOf == null) s.color else null, { onCommit(s.copy(color = it, colorRole = null, swatchOf = null)) }, Modifier.padding(top = 8.dp))
     if (s.kind == ShapeKind.Rect || s.kind == ShapeKind.Circle || s.kind == ShapeKind.Heart || s.kind == ShapeKind.Star) {
         SliderRow("Outline only", s.stroke, 0f..40f, { onPreview(s.copy(stroke = it)) }, onDone) { if (it == 0f) "Filled" else "${it.toInt()}" }
     }

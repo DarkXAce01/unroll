@@ -11,6 +11,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import io.github.darkxace01.unroll.model.PhotoGeometry
 import io.github.darkxace01.unroll.model.PhotoItem
+import io.github.darkxace01.unroll.model.fillUri
 import io.github.darkxace01.unroll.model.Project
 import io.github.darkxace01.unroll.model.Seams
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ class Exporter(private val context: Context, private val photos: Photos, private
 
     /** Photos filling text on [slide] (canvas area), keyed by URI with the size to load. */
     private fun fills(p: Project, slide: io.github.darkxace01.unroll.model.Box?) = p.items.filterIsInstance<io.github.darkxace01.unroll.model.TextItem>()
-        .filter { it.fill != null && (slide == null || it.frame.bounds().overlaps(slide)) }
+        .filter { it.fillUri(p) != null && (slide == null || it.frame.bounds().overlaps(slide)) }
 
     /** One slide as a bitmap at full size (or scaled by [scale] for thumbnails and the preview). */
     suspend fun renderSlide(p: Project, index: Int, scale: Float = 1f, cache: MutableMap<String, Bitmap?> = HashMap()): Bitmap = withContext(Dispatchers.Default) {
@@ -52,8 +53,8 @@ class Exporter(private val context: Context, private val photos: Photos, private
         }
         val texts = fills(p, slide)
         for (t in texts) {
-            val key = "${t.fill}@fill${(fillSide(t) * scale).toInt()}"
-            if (key !in cache) cache[key] = photos.load(t.fill!!, (fillSide(t) * scale).toInt().coerceAtLeast(64), useCache = scale < 1f)
+            val key = "${t.fillUri(p)}@fill${(fillSide(t) * scale).toInt()}"
+            if (key !in cache) cache[key] = photos.load(t.fillUri(p)!!, (fillSide(t) * scale).toInt().coerceAtLeast(64), useCache = scale < 1f)
         }
         val bmp = Bitmap.createBitmap((p.slideW * scale).toInt(), (p.slideH * scale).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -61,7 +62,7 @@ class Exporter(private val context: Context, private val photos: Photos, private
         c.translate(-slide.left, 0f)
         renderer.draw(c, p, { uri ->
             onSlide.firstOrNull { it.uri == uri }?.let { cache["$uri@${neededScaled(it, scale)}"] }
-                ?: texts.firstOrNull { it.fill == uri }?.let { cache["$uri@fill${(fillSide(it) * scale).toInt()}"] }
+                ?: texts.firstOrNull { it.fillUri(p) == uri }?.let { cache["$uri@fill${(fillSide(it) * scale).toInt()}"] }
         })
         bmp
     }
@@ -79,7 +80,10 @@ class Exporter(private val context: Context, private val photos: Photos, private
         for (ph in p.items.filterIsInstance<PhotoItem>().filterNot { it.isEmpty }) {
             if (ph.uri !in loaded) loaded[ph.uri] = photos.load(ph.uri, (neededSide(ph) * scale).toInt().coerceAtLeast(64), useCache = false)
         }
-        for (t in fills(p, null)) if (t.fill!! !in loaded) loaded[t.fill] = photos.load(t.fill, (fillSide(t) * scale).toInt().coerceAtLeast(64), useCache = false)
+        for (t in fills(p, null)) {
+            val u = t.fillUri(p)!!
+            if (u !in loaded) loaded[u] = photos.load(u, (fillSide(t) * scale).toInt().coerceAtLeast(64), useCache = false)
+        }
         renderer.draw(c, p, { loaded[it] })
         bmp
     }
@@ -98,7 +102,7 @@ class Exporter(private val context: Context, private val photos: Photos, private
             bmp.recycle()
             val ahead = Seams.slide(p, i + 1)
             val keep = p.items.filterIsInstance<PhotoItem>().filter { it.frame.bounds().right > ahead.left }.map { "${it.uri}@${neededScaled(it, scale)}" }.toSet() +
-                fills(p, null).filter { it.frame.bounds().right > ahead.left }.map { "${it.fill}@fill${(fillSide(it) * scale).toInt()}" }
+                fills(p, null).filter { it.frame.bounds().right > ahead.left }.map { "${it.fillUri(p)}@fill${(fillSide(it) * scale).toInt()}" }
             cache.keys.retainAll(keep)
         }
         onProgress(indices.size, indices.size)

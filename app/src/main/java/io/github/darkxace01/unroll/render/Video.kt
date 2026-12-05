@@ -14,6 +14,7 @@ import android.provider.MediaStore
 import android.view.Surface
 import io.github.darkxace01.unroll.model.Look
 import io.github.darkxace01.unroll.model.PhotoItem
+import io.github.darkxace01.unroll.model.fillUri
 import io.github.darkxace01.unroll.model.Project
 import io.github.darkxace01.unroll.model.ScrollPlan
 import io.github.darkxace01.unroll.model.Timeline
@@ -103,7 +104,7 @@ class VideoExporter(private val context: Context, private val photos: Photos, pr
             if (ph.uri !in out) out[ph.uri] = photos.load(ph.uri, exporter.neededSide(ph).coerceAtMost(1440), useCache = false)
         }
         for (t in p.items.filterIsInstance<io.github.darkxace01.unroll.model.TextItem>()) {
-            val u = t.fill ?: continue
+            val u = t.fillUri(p) ?: continue
             if (u !in out) out[u] = photos.load(u, exporter.fillSide(t).coerceAtMost(1440), useCache = false)
         }
         return out

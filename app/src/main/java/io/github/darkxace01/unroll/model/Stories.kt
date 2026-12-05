@@ -67,7 +67,7 @@ object Stories {
             listOf("you", "downtown", "the yellow bus", "the rooftop", "close", "guess who"),
             para = "A whole day with nowhere to be. You, me and the city. Rooftops and bad jokes. Let's do it again soon.",
             corners = listOf("YOU", "&", "THE", "CITY"), close = "LOVE YOU", soft = 0xFFF0D3CF, strong = 0xFFC2362F,
-            tags = "couple love date city valentine together boyfriend girlfriend", designs = listOf("letter", "files", "clean")),
+            tags = "couple love date city valentine together boyfriend girlfriend", designs = listOf("chat", "letter", "files", "clean")),
         Story("winter_magic", "Snow day", Category.Portraits, "Snow day", "the first snow this year", "January",
             listOf("first snow", "cold cheeks", "fur and frost", "hello, winter", "quiet", "pink in the snow", "that smile", "last light"),
             para = "The first snow came overnight. Everything went quiet. Cold cheeks, warm coat. Winter, you can stay a while.",
@@ -84,14 +84,14 @@ object Stories {
             para = "We walked everywhere and ate everything. Every street looked like a postcard. The bookshop could have kept us all day. Coffee, then more coffee. We'll be back before the croissants go cold.",
             corners = listOf("PARIS", "IN", "THE", "SPRING"), close = "LOVE PARIS", soft = 0xFFE8C9C1, strong = 0xFFB8322A,
             tags = "paris france travel city europe weekend trip spring cafe croissant eiffel",
-            designs = listOf("journal", "corners", "files", "feature"), wide = 11),
+            designs = listOf("magazine", "journal", "corners", "files", "feature"), wide = 11),
         Story("rome", "Rome", Category.Travel, "Roma", "summer vacation · 2026", "July",
             listOf("first morning", "caffè", "the little Fiat", "side streets", "flower balconies", "Trevi",
                 "the vespa", "the view", "spritz o'clock", "aperitivo", "pizza night", "blue hour"),
             para = "Three days, a hundred steps, one scooter. Pizza counts as dinner every night in July. Every corner had a fountain and a story. We stayed out until the stones cooled down. Ciao, Roma, until next summer.",
             corners = listOf("CIAO", "BELLA", "RO", "MA"), close = "CIAO ROMA", soft = 0xFFE9CFA6, strong = 0xFFC4462A,
             tags = "rome italy roma travel europe summer vacation gelato vespa italian holiday",
-            designs = listOf("recap", "letter", "scrap", "clean")),
+            designs = listOf("receipt", "recap", "letter", "scrap", "clean")),
         Story("dayinlife", "A day in my life", Category.Recap, "a day in my life", "a slow tuesday", "May",
             listOf("slow start", "breakfast in bed", "oats and a magazine", "5k", "stretch", "deep work", "sea break", "sunset", "candles on", "dinner out"),
             times = listOf("7:10 am", "7:45 am", "8:30 am", "9:15 am", "10:00 am", "11:30 am", "4:30 pm", "7:00 pm", "8:15 pm", "9:00 pm"),
@@ -105,25 +105,25 @@ object Stories {
             para = "November was soft and slow. Leaves underfoot, a book every week. Candles from four o'clock. Rain on the window and nowhere to be.",
             corners = listOf("FALL", "IN", "THE", "CITY"), close = "LOVE FALL", soft = 0xFFD9B98C, strong = 0xFFB0361F,
             tags = "november autumn fall cosy cozy month recap leaves monthly reading candles",
-            designs = listOf("recap", "letter", "corners", "journal")),
+            designs = listOf("calendar", "recap", "letter", "corners", "journal")),
         Story("beach", "Beach days", Category.Outdoor, "Beach days", "summer on the coast · 2026", "August",
             listOf("umbrellas", "from above", "packed", "found it", "jump in", "melting", "the shore", "the café", "harbour", "golden"),
             para = "Salt in our hair for a week straight. Ice cream before noon, always. The sea was the clearest blue. We stayed until the sun went down.",
             corners = listOf("SEA", "SALT", "SUN", "SAND"), close = "MORE SUMMER", soft = 0xFFBFDCE0, strong = 0xFF1F6B78,
             tags = "beach summer sea coast holiday vacation ocean swim ice cream island",
-            designs = listOf("feature", "scrap", "letter", "clean")),
+            designs = listOf("line", "feature", "scrap", "letter", "clean")),
         Story("tokyo", "Tokyo", Category.Travel, "Tokyo", "two weeks in Japan · 2026", "March",
             listOf("Shinjuku", "ramen", "back alleys", "the temple garden", "from the 40th floor", "tonkotsu", "sushi", "lanterns", "neon", "Tokyo Tower"),
             para = "Ramen for breakfast is a valid choice. One quiet garden, a thousand loud streets. Every alley glowed after dark. We ate our way across the city.",
             corners = listOf("TOKYO", "IN", "MARCH", "26"), close = "ARIGATO", soft = 0xFFE3C2C6, strong = 0xFFD12E3A,
             tags = "tokyo japan travel asia city neon ramen kyoto trip",
-            designs = listOf("files", "recap", "feature", "corners"), wide = 4),
+            designs = listOf("strip", "files", "recap", "feature", "corners"), wide = 4),
         Story("winter", "Winter holidays", Category.Celebrations, "December", "the holiday season", "December",
             listOf("warm hands", "the market", "hot chocolate", "together", "the red tram", "wrapping", "the tree", "by the fire", "night tram", "presents", "sparklers"),
             para = "December smelled like cinnamon and pine. Markets every weekend. Wrapping paper everywhere. Cocoa by the fire until midnight.",
             corners = listOf("MERRY", "AND", "BRIGHT", "26"), close = "HAPPY HOLIDAYS", soft = 0xFFD9C3A5, strong = 0xFFA82A2A,
             tags = "christmas winter holidays december festive market snow cocoa family xmas",
-            designs = listOf("letter", "journal", "scrap", "recap")),
+            designs = listOf("bingo", "letter", "journal", "scrap", "recap")),
     )
 
     /** Stories whose photos are bundled. */
@@ -143,7 +143,7 @@ object Stories {
     val designs = listOf(
         "bleed", "haze", "board", "journal", "recap", "timeline", "corners", "files", "feature", "letter", "scrap", "clean",
         "torn", "soft", "editorial", "prints", "words", "mono", "pano", "clip",
-    )
+    ) + Mechanics.names
 
     private val designTags = mapOf(
         "bleed" to "full bleed poster photo background big type seamless", "haze" to "blur soft dreamy background prints",
@@ -165,7 +165,7 @@ object Stories {
     /** Every story in every design, bundled photos or not: for layout tests and the comparison sheets. */
     val all: List<Template> by lazy { stories.filter { it.id in ready }.flatMap { st -> designs.map { d -> make(st, d, "st-$d-${st.id}") } } }
 
-    private fun theme(st: Story, d: String) = when (d) {
+    private fun theme(st: Story, d: String) = Mechanics.theme(st, d) ?: when (d) {
         "bleed" -> Theme("Poster", 0xFF141414, 0xFFFFFFFF, 0xFFFFFFFF, st.strong, 0xFFBDBDBD, FontKey.Condensed, FontKey.Typewriter, FontKey.Hand)
         "haze" -> Theme("Haze", 0xFF2A2A2A, 0xFFFFFFFF, 0xFFFFFFFF, st.soft, 0xFFD8D8D8, FontKey.ElegantItalic, FontKey.Typewriter, FontKey.Hand)
         "board" -> Theme("Kraft", 0xFFC9B597, 0xFFFFFFFF, 0xFF221E19, st.strong, 0xFF6F6558, FontKey.Condensed, FontKey.Typewriter, FontKey.Hand)
@@ -187,7 +187,7 @@ object Stories {
 
     private fun make(st: Story, d: String, id: String) = Template(
         id = id, name = st.label, category = st.category, theme = theme(st, d),
-        sample = st.n, tags = "${st.tags} ${designTags[d]} ${st.kicker}", kit = "st", layout = d, shoot = st.id,
+        sample = st.n, tags = "${st.tags} ${designTags[d] ?: Mechanics.tags[d].orEmpty()} ${st.kicker}", kit = "st", layout = d, shoot = st.id,
         lead = if (d == "feature" || d == "pano") st.wide else null,
     ) {
         // Lay out on a long strip, then trim to the slides actually used.
@@ -212,6 +212,7 @@ object Stories {
             "mono" -> monochrome(st)
             "pano" -> pano(st)
             "clip" -> clip(st)
+            in Mechanics.names -> Mechanics.build(this, st, d)
             else -> clean(st)
         }
     }

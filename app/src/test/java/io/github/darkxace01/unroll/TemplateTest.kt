@@ -50,7 +50,7 @@ class TemplateTest {
             assertTrue("${t.id} with $k: ${p.slides} slides", p.slides in 1..MAX_SLIDES)
             val placed = p.items.filterIsInstance<PhotoItem>()
             // A twin (the blurred copy behind a photo) is the same photo, not another one.
-            val filled = placed.filterNot { it.isEmpty || it.id.endsWith("~twin") }
+            val filled = placed.filterNot { it.isEmpty || io.github.darkxace01.unroll.model.isTwin(it.id) }
             // Every photo is used unless the carousel hit the 20-slide limit.
             if (p.slides < MAX_SLIDES) assertEquals("${t.id} with $k", k, filled.size)
             if (k == 0) assertTrue("${t.id} has slots", placed.isNotEmpty() && placed.all { it.isEmpty })
@@ -111,6 +111,6 @@ class TemplateTest {
 
     @Test fun slotsListsEmptyOnes() {
         val p = Templates.build(io.github.darkxace01.unroll.model.Stories.all.first(), emptyList(), info, "p", "x", 0, ::id)
-        assertEquals(p.items.filterIsInstance<PhotoItem>().count { !it.id.endsWith("~twin") }, p.slots().size)
+        assertEquals(p.items.filterIsInstance<PhotoItem>().count { !io.github.darkxace01.unroll.model.isTwin(it.id) }, p.slots().size)
     }
 }

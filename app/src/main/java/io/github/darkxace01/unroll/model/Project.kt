@@ -235,13 +235,31 @@ data class TextItem(
     override val anim: Anim? = null,
     /** A photo showing through the letters (its URI), or null for a plain colour. */
     val fill: String? = null,
+    /** Shows the hex code of chip [swatch] of this photo item's colours (see [ShapeItem.swatchOf]) instead of [text]. */
+    val swatchOf: String? = null,
+    val swatch: Int = 0,
+    /** The photo item (by id) showing through the letters, so it follows when that photo is swapped; [fill] wins. */
+    val fillOf: String? = null,
+    /** Set round a circle filling the box (starting at the top) instead of in lines. */
+    val ring: Boolean = false,
 ) : Item {
     override fun withFrame(f: Frame) = copy(frame = f)
 }
 
+/** The picture showing through [t]'s letters: its own photo, or the one in the photo item it follows. */
+fun TextItem.fillUri(p: Project): String? = fill ?: fillOf?.let { id -> (p.items.firstOrNull { it.id == id } as? PhotoItem)?.takeIf { !it.isEmpty }?.uri }
+
+/**
+ * A twin is a second copy of a photo item showing the same picture (a blurred backdrop, a zoomed-in detail,
+ * a thumbnail on a contact sheet). Its id is the photo's id, then "~twin", then a number from the second on.
+ */
+const val TWIN_MARK = "~twin"
+fun isTwin(id: String) = TWIN_MARK in id
+fun twinSource(id: String) = id.substringBefore(TWIN_MARK)
+
 /** Every photo a project shows: its photos plus any filling text. */
 fun Project.photoUris(): List<String> =
-    (items.filterIsInstance<PhotoItem>().filterNot { it.isEmpty }.map { it.uri } + items.filterIsInstance<TextItem>().mapNotNull { it.fill }).distinct()
+    (items.filterIsInstance<PhotoItem>().filterNot { it.isEmpty }.map { it.uri } + items.filterIsInstance<TextItem>().mapNotNull { it.fillUri(this) }).distinct()
 
 @Serializable
 @SerialName("shape")
@@ -253,6 +271,12 @@ data class ShapeItem(
     val stroke: Float = 0f,
     val colorRole: ColorRole? = null,
     override val anim: Anim? = null,
+    /**
+     * A colour chip: the id of a photo item whose colours it shows (chip [swatch], darkest last), so it follows
+     * when the photo is swapped. Null = its own [color].
+     */
+    val swatchOf: String? = null,
+    val swatch: Int = 0,
 ) : Item {
     override fun withFrame(f: Frame) = copy(frame = f)
 }
@@ -261,6 +285,24 @@ data class ShapeItem(
 enum class ShapeKind(val label: String) {
     Rect("Box"), Circle("Circle"), Line("Line"), Arrow("Arrow"), Heart("Heart"), Star("Star"), Pin("Pin"), Plane("Plane"), Tape("Tape"),
     Sun("Sun"), Sparkle("Sparkle"), Wave("Wave"), Ticket("Ticket"), Compass("Compass"), Burst("Burst"), Blob("Blob"), Dots("Dots"),
+    /** A grease-pencil ring drawn round something, and its cross. */
+    Loop("Pencil loop"), Cross("Pencil cross"),
+    /** A wooden clothes peg. */
+    Peg("Peg"),
+    /** A paper fold: shade on one side of the crease, light on the other. */
+    Crease("Fold"),
+    /** Till-roll paper with zigzag tear-offs at both ends. */
+    Receipt("Receipt"),
+    /** A sheet of paper with an arched window cut out of it. */
+    Sheet("Cut-out sheet"),
+    /** A strip of film: sprocket holes along both edges. */
+    Sprockets("Film strip"),
+    /** Spiral binding wire along the top. */
+    Spiral("Spiral binding"),
+    /** A comic speech bubble, its tail at the bottom left. */
+    Bubble("Speech bubble"),
+    /** A trading card's rounded frame: a coloured border round a window. */
+    Card("Card frame"),
 }
 
 /**
@@ -433,7 +475,7 @@ data class Project(
     fun font(own: FontKey, role: FontRole?): FontKey = role?.let { theme.font(it) } ?: own
 
     /** Empty template slots, left to right. */
-    fun slots(): List<PhotoItem> = items.filterIsInstance<PhotoItem>().filter { it.isEmpty && !it.id.endsWith("~twin") }.sortedWith(compareBy({ slideAt(it.frame.cx) }, { it.frame.top }, { it.frame.left }))
+    fun slots(): List<PhotoItem> = items.filterIsInstance<PhotoItem>().filter { it.isEmpty && !isTwin(it.id) }.sortedWith(compareBy({ slideAt(it.frame.cx) }, { it.frame.top }, { it.frame.left }))
 
     /** Adds an empty slide after [index] (−1 = at the start), pushing everything after it right. */
     fun insertSlide(index: Int): Project {

@@ -230,8 +230,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         val old = p.item(id) as? PhotoItem ?: return@launch
         val next = p.replace(old.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, crop = io.github.darkxace01.unroll.model.Crop(), faces = ph.faces, takenAt = ph.takenAt, lat = ph.lat, lng = ph.lng))
         // Its blurred copy behind (a twin) shows the same picture.
-        val twin = next.item(old.id + io.github.darkxace01.unroll.render.Renderer.TWIN) as? PhotoItem
-        commit(if (twin == null) next else next.replace(twin.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, faces = ph.faces)))
+        val twins = next.items.filterIsInstance<PhotoItem>().filter { io.github.darkxace01.unroll.model.isTwin(it.id) && io.github.darkxace01.unroll.model.twinSource(it.id) == old.id }
+        commit(twins.fold(next) { acc, tw -> acc.replace(tw.copy(uri = ph.uri, srcW = ph.w, srcH = ph.h, faces = ph.faces)) })
         lookForFaces(ph.uri)
     }
 
@@ -297,7 +297,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun fillText(id: String, uri: Uri) = viewModelScope.launch {
         val ph = read(listOf(uri)).firstOrNull() ?: return@launch
         val t = _project.value?.item(id) as? TextItem ?: return@launch
-        updateText(t.copy(fill = ph.uri, bold = true, size = maxOf(t.size, 140f), outlineWidth = 0f, pillColor = null, pillRole = null))
+        updateText(t.copy(fill = ph.uri, fillOf = null, bold = true, size = maxOf(t.size, 140f), outlineWidth = 0f, pillColor = null, pillRole = null))
     }
 
     fun updateText(t: TextItem, live: Boolean = false) {

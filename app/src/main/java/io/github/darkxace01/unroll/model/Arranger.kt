@@ -91,7 +91,7 @@ object Arranger {
     /** Re-applies margin/gap to a project's auto layout by re-running it on the same photos. */
     fun photosOf(p: Project): List<NewPhoto> = p.items.filterIsInstance<PhotoItem>()
         // A twin is a second copy of a photo (its blurred backdrop), not another photo.
-        .filter { !it.id.endsWith("~twin") }
+        .filter { !isTwin(it.id) }
         .sortedBy { it.frame.left }
         .map { NewPhoto(it.uri, it.srcW, it.srcH, it.takenAt, it.lat, it.lng, it.faces) }
 }

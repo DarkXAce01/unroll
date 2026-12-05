@@ -18,8 +18,8 @@ android {
         // Android 10: scoped storage and MediaStore RELATIVE_PATH for saving slides to the gallery.
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
     }
 
     // Release signing reads keystore.properties at the project root (never committed). Without it,
@@ -85,6 +85,7 @@ android {
                 // Renders every template to build/outputs/templates: ./gradlew testPlayDebugUnitTest -PtemplateSheets
                 it.systemProperty("unroll.templateSheets", project.hasProperty("templateSheets").toString())
                 it.systemProperty("sheets.only", (project.findProperty("sheetsOnly") ?: "").toString())
+                it.systemProperty("sheets.designs", (project.findProperty("sheetDesigns") ?: "").toString())
             }
         }
     }

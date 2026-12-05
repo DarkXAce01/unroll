@@ -48,7 +48,13 @@ class TemplateSheetTest {
         val only = System.getProperty("sheets.only")?.takeIf { it.isNotEmpty() }
         val groups = io.github.darkxace01.unroll.model.Stories.all.groupBy { it.shoot }.values.toList()
             .filter { g -> only == null || g.first().id.startsWith(only) || g.first().shoot == only || only.split(',').contains(g.first().shoot) }
-        for (group in groups) {
+        // -PsheetDesigns=a,b: just those designs' rows, in that order.
+        val designs = System.getProperty("sheets.designs")?.takeIf { it.isNotEmpty() }?.split(',')
+        for (all in groups) {
+            // "lead": the design each story ships in.
+            val want = if (designs == listOf("lead")) io.github.darkxace01.unroll.model.Stories.stories.firstOrNull { it.id == all.first().shoot }?.designs?.take(1) else designs
+            val group = if (want == null) all else want.mapNotNull { d -> all.firstOrNull { it.id.removePrefix("st-").substringBefore('-') == d } }
+            if (group.isEmpty()) continue
             val scale = 0.2f
             val gap = 10
             val rows = group.map { t -> Templates.build(t, io.github.darkxace01.unroll.render.SamplePhotos.standIns(t), io.github.darkxace01.unroll.templates.previewInfoFor(t.category), "p", t.name, 0, { "i${n++}" }) }

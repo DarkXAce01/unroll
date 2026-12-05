@@ -86,7 +86,10 @@ fun UnrollTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         outline = Color(0xFFC9C7C1),
         outlineVariant = Design.Hairline,
     )
-    MaterialTheme(colorScheme = colors, typography = Design.typography, content = content)
+    MaterialTheme(colorScheme = colors, typography = Design.typography) {
+        // Text outside a Surface takes the ink of the current look (Compose's default is black, unreadable at night).
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onBackground, content = content)
+    }
 }
 
 /** A thin edge that shows on both paper and night: swatches, tiles, chips. */

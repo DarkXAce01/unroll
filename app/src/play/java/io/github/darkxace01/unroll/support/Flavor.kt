@@ -70,7 +70,7 @@ private class RewardedSupport(private val app: Context) : SupportAds {
 
 fun createFaceFinder(context: Context): FaceFinder = MlKitFaces
 
-/** ML Kit's bundled face model: runs on the phone, the photo never leaves it. */
+/** ML Kit's face model (from Google Play services): runs on the phone, the photo never leaves it. */
 private object MlKitFaces : FaceFinder {
     override val supported = true
     private val detector by lazy {

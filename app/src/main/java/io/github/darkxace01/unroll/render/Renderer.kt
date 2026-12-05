@@ -38,6 +38,10 @@ import io.github.darkxace01.unroll.model.ShapeItem
 import io.github.darkxace01.unroll.model.ShapeKind
 import io.github.darkxace01.unroll.model.StickerItem
 import io.github.darkxace01.unroll.model.Stickers
+import io.github.darkxace01.unroll.model.Swatch
+import io.github.darkxace01.unroll.model.isTwin
+import io.github.darkxace01.unroll.model.fillUri
+import io.github.darkxace01.unroll.model.twinSource
 import io.github.darkxace01.unroll.model.Tear
 import io.github.darkxace01.unroll.model.TripInfo
 import io.github.darkxace01.unroll.render.art.StickerArt
@@ -123,7 +127,7 @@ class Renderer(val fonts: Fonts) {
         val slots = HashMap<String, Int>()
         if (samples) {
             var n = 0
-            for (item in p.items) if (item is PhotoItem && !item.id.endsWith(TWIN)) {
+            for (item in p.items) if (item is PhotoItem && !isTwin(item.id)) {
                 slots[item.id] = if (sampleOrder != null && sampleOrder.isNotEmpty()) sampleOrder[n % sampleOrder.size] else n
                 n++
             }
@@ -148,14 +152,50 @@ class Renderer(val fonts: Fonts) {
                 }
             }
             when (item) {
-                is PhotoItem -> drawPhoto(c, p, item, if (item.isEmpty) null else bitmap(item.uri), placeholders, if (!samples) -1 else slots[item.id.removeSuffix(TWIN)] ?: 0)
-                is TextItem -> drawText(c, p, item, l.reveal, item.fill?.let(bitmap))
-                is ShapeItem -> drawShape(c, p, item)
+                is PhotoItem -> drawPhoto(c, p, item, if (item.isEmpty) null else bitmap(item.uri), placeholders, if (!samples) -1 else slots[twinSource(item.id)] ?: 0)
+                is TextItem -> {
+                    val chip = item.swatchOf?.let { chipOf(p, it, item.swatch, bitmap, slots, samples) }
+                    val t = if (chip == null) item else item.copy(text = "#%06X".format(chip and 0xFFFFFF))
+                    drawText(c, p, t, l.reveal, fillOf(p, item, bitmap, slots, samples))
+                }
+                is ShapeItem -> {
+                    val chip = item.swatchOf?.let { chipOf(p, it, item.swatch, bitmap, slots, samples) }
+                    drawShape(c, p, if (chip == null) item else item.copy(color = chip.toLong() and 0xFFFFFFFFL, colorRole = null))
+                }
                 is StickerItem -> drawSticker(c, p, item)
                 is RouteItem -> drawRoute(c, p, item, l.reveal)
             }
             c.restoreToCount(save)
         }
+    }
+
+    /** The picture showing through [t]'s letters: its own photo, the photo item it follows, or that slot's sample in a preview. */
+    private fun fillOf(p: Project, t: TextItem, bitmap: (String) -> Bitmap?, slots: Map<String, Int>, samples: Boolean): Bitmap? {
+        t.fillUri(p)?.let { return bitmap(it) }
+        val id = t.fillOf ?: return null
+        if (!samples || p.items.none { it.id == id }) return null
+        return SamplePhotos.bitmap(slots[twinSource(id)] ?: 0)
+    }
+
+    private val palettes = java.util.WeakHashMap<Bitmap, List<Long>>()
+
+    /** Chip [k] of photo item [id]'s colours (its own picture, or the sample it shows in a preview), or null while it loads. */
+    private fun chipOf(p: Project, id: String, k: Int, bitmap: (String) -> Bitmap?, slots: Map<String, Int>, samples: Boolean): Int? {
+        val ph = p.items.firstOrNull { it.id == id } as? PhotoItem ?: return null
+        val b = when {
+            !ph.isEmpty -> bitmap(ph.uri)
+            samples -> SamplePhotos.bitmap(slots[twinSource(id)] ?: 0)
+            else -> null
+        } ?: return null
+        val chips = palettes.getOrPut(b) {
+            val w = 48; val h = (48f * b.height / b.width).toInt().coerceIn(8, 96)
+            val small = Bitmap.createScaledBitmap(b, w, h, true)
+            val px = IntArray(w * h)
+            small.getPixels(px, 0, w, 0, 0, w, h)
+            if (small !== b) small.recycle()
+            Swatch.chips(px, 5)
+        }
+        return chips.getOrNull(k.coerceAtMost(chips.size - 1))?.toInt()
     }
 
     fun drawBackground(c: Canvas, p: Project, w: Float, h: Float) {
@@ -240,13 +280,9 @@ class Renderer(val fonts: Fonts) {
             if (bmp == null && sample >= 0) {
                 val sb = SamplePhotos.bitmap(sample)
                 if (sb == null) Scenes.draw(c, innerRect, sample) else {
-                    // Cover the slot, centred, the way a picked photo would land.
-                    val a = innerRect.width() / innerRect.height()
-                    val src = if (sb.width.toFloat() / sb.height > a) {
-                        val w = (sb.height * a).toInt(); val x = (sb.width - w) / 2; Rect(x, 0, x + w, sb.height)
-                    } else {
-                        val h = (sb.width / a).toInt(); val y = (sb.height - h) / 2; Rect(0, y, sb.width, y + h)
-                    }
+                    // Cover the slot the way a picked photo would land (centred, or the slot's own zoom and pan).
+                    val v = PhotoGeometry.visible(sb.width, sb.height, innerRect.width(), innerRect.height(), item.crop)
+                    val src = Rect((v.left * sb.width).toInt(), (v.top * sb.height).toInt(), (v.right * sb.width).toInt(), (v.bottom * sb.height).toInt())
                     paint.reset(); paint.isAntiAlias = true; paint.isFilterBitmap = true
                     if (!item.adjust.isIdentity) paint.colorFilter = ColorMatrixColorFilter(ColorMatrix(ColorMath.matrix(item.adjust)))
                     if (item.adjust.blur > 0f) c.drawBitmap(Blur.of(sb, src, item.adjust.blur), null, innerRect, paint)
@@ -333,7 +369,7 @@ class Renderer(val fonts: Fonts) {
     }
 
     /** Height the frame needs for its text, padding included. */
-    fun textHeight(t: TextItem, p: Project? = null): Float = layout(t, (t.frame.w - pad(t) * 2).toInt(), p).height + pad(t) * 2
+    fun textHeight(t: TextItem, p: Project? = null): Float = if (t.ring) t.frame.h else layout(t, (t.frame.w - pad(t) * 2).toInt(), p).height + pad(t) * 2
 
     /** The width of the longest line, for shrinking a new text box to its words. */
     fun textWidth(t: TextItem, p: Project? = null): Float {
@@ -345,6 +381,7 @@ class Renderer(val fonts: Fonts) {
 
     fun drawText(c: Canvas, p: Project, t: TextItem, reveal: Float = 1f, fill: Bitmap? = null) {
         val f = t.frame
+        if (t.ring) { drawRing(c, p, t, reveal); return }
         inFrame(c, f) {
             val pill = t.pillRole?.let { p.theme.color(it) } ?: t.pillColor
             if (pill != null) {
@@ -378,6 +415,42 @@ class Renderer(val fonts: Fonts) {
             }
             shown.draw(c)
             textPaint.shader = null
+            textPaint.clearShadowLayer()
+        }
+    }
+
+    /**
+     * Text set round a circle filling the frame, reading clockwise from the top, the letters spread evenly
+     * all the way round (so "· NOVEMBER · NOVEMBER" closes up on itself).
+     */
+    private fun drawRing(c: Canvas, p: Project, t: TextItem, reveal: Float) {
+        val f = t.frame
+        inFrame(c, f) {
+            layout(t, f.w.toInt().coerceAtLeast(1), p) // sets up the paint: face, size, colour
+            textPaint.letterSpacing = 0f
+            textPaint.textAlign = Paint.Align.CENTER
+            if (t.shadow > 0f) textPaint.setShadowLayer(t.shadow, 0f, t.shadow / 3, 0x88000000.toInt())
+            val s = t.text.replace('\n', ' ')
+            val shown = (s.length * reveal).toInt()
+            // A little space where the words close up, unless they already end in a gap or a dot.
+            val slots = s.length + if (s.endsWith(' ') || s.trimEnd().endsWith('·')) 0 else 2
+            val r = min(f.w, f.h) / 2 - t.size * 0.75f
+            val fm = textPaint.fontMetrics
+            val base = -(fm.ascent + fm.descent) / 2 // centres each letter on the circle
+            for (i in 0 until shown) {
+                val ch = s[i]
+                if (ch == ' ') continue
+                val save = c.save()
+                c.rotate(i * 360f / slots)
+                if (t.outlineWidth > 0f) {
+                    textPaint.style = Paint.Style.STROKE; textPaint.strokeWidth = t.outlineWidth * 2; textPaint.color = t.outlineColor.toInt()
+                    c.drawText(ch.toString(), 0f, -r + base, textPaint)
+                    textPaint.style = Paint.Style.FILL; textPaint.color = p.color(t.color, t.colorRole).toInt()
+                }
+                c.drawText(ch.toString(), 0f, -r + base, textPaint)
+                c.restoreToCount(save)
+            }
+            textPaint.textAlign = Paint.Align.LEFT
             textPaint.clearShadowLayer()
         }
     }
@@ -434,6 +507,95 @@ class Renderer(val fonts: Fonts) {
                     c.drawCircle(0f, 0f, minOf(w, h) * 0.92f, paint)
                     paint.style = Paint.Style.FILL
                     c.drawPath(Shapes.star(f.w * 0.8f, f.h * 0.8f, 4, 0.22f), paint)
+                }
+                ShapeKind.Loop, ShapeKind.Cross -> {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = if (s.stroke > 0f) s.stroke else (minOf(f.w, f.h) * 0.05f).coerceIn(6f, 16f)
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.strokeJoin = Paint.Join.ROUND
+                    c.drawPath(if (s.kind == ShapeKind.Loop) Shapes.pencilLoop(f.w, f.h) else Shapes.pencilCross(f.w, f.h), paint)
+                }
+                ShapeKind.Peg -> {
+                    // Two wooden legs, a dark seam between them and a steel spring a third of the way down.
+                    paint.setShadowLayer(6f, 1f, 3f, 0x44000000)
+                    val leg = w * 0.92f
+                    c.drawRoundRect(-leg, -h, leg, h, w * 0.5f, w * 0.5f, paint)
+                    paint.clearShadowLayer()
+                    paint.color = 0x33000000
+                    c.drawRect(-w * 0.06f, -h * 0.98f, w * 0.06f, h * 0.98f, paint)
+                    paint.color = 0xFF9A9DA1.toInt()
+                    c.drawRoundRect(-w * 1.02f, -h * 0.36f, w * 1.02f, -h * 0.22f, 3f, 3f, paint)
+                    paint.color = 0xFF6E7176.toInt()
+                    c.drawRect(-w * 1.02f, -h * 0.25f, w * 1.02f, -h * 0.22f, paint)
+                }
+                ShapeKind.Crease -> {
+                    // Shade on one side of the fold, light on the other: the colour is the shade.
+                    val shade = paint.color and 0x00FFFFFF
+                    paint.shader = LinearGradient(-w, 0f, w, 0f,
+                        intArrayOf(shade, shade or 0x1F000000, shade or 0x47000000, 0x59FFFFFF, 0x1AFFFFFF, 0x00FFFFFF),
+                        floatArrayOf(0f, 0.35f, 0.5f, 0.52f, 0.7f, 1f), Shader.TileMode.CLAMP)
+                    c.drawRect(-w, -h, w, h, paint)
+                    paint.shader = null
+                }
+                ShapeKind.Receipt -> {
+                    paint.setShadowLayer(14f, 0f, 5f, 0x33000000)
+                    c.drawPath(Shapes.receipt(f.w, f.h), paint)
+                    paint.clearShadowLayer()
+                }
+                ShapeKind.Sheet -> {
+                    paint.setShadowLayer(10f, 0f, 3f, 0x40000000)
+                    c.drawPath(Shapes.sheet(f.w, f.h), paint)
+                    paint.clearShadowLayer()
+                }
+                ShapeKind.Sprockets -> c.drawPath(Shapes.sprockets(f.w, f.h), paint)
+                ShapeKind.Bubble -> {
+                    // White bubble, inked outline, tail down to the speaker on the left.
+                    val path = Shapes.bubble(f.w, f.h)
+                    val ink = paint.color
+                    paint.color = 0xFFFFFFFF.toInt()
+                    c.drawPath(path, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = s.stroke.takeIf { it > 0f } ?: (min(f.w, f.h) * 0.035f).coerceIn(3f, 9f)
+                    paint.strokeJoin = Paint.Join.ROUND
+                    paint.color = ink
+                    c.drawPath(path, paint)
+                }
+                ShapeKind.Card -> {
+                    // A border round a window: the photo under it shows through.
+                    val r = min(f.w, f.h) * 0.06f
+                    val b = min(f.w, f.h) * 0.055f
+                    val path = Path().apply {
+                        fillType = Path.FillType.EVEN_ODD
+                        addRoundRect(-w, -h, w, h, r, r, Path.Direction.CW)
+                        addRoundRect(-w + b, -h + b, w - b, h - b, r * 0.5f, r * 0.5f, Path.Direction.CW)
+                    }
+                    paint.setShadowLayer(16f, 0f, 6f, 0x40000000)
+                    c.drawPath(path, paint)
+                    paint.clearShadowLayer()
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = b * 0.18f
+                    paint.color = 0x55FFFFFF
+                    c.drawRoundRect(-w + b * 0.45f, -h + b * 0.45f, w - b * 0.45f, h - b * 0.45f, r * 0.7f, r * 0.7f, paint)
+                }
+                ShapeKind.Spiral -> {
+                    // Punched holes in the paper's colour of shade, a silver wire looping through each.
+                    val step = (f.h * 0.55f).coerceAtLeast(24f)
+                    var x = -w + step / 2
+                    val hole = f.h * 0.09f
+                    while (x < w) {
+                        paint.style = Paint.Style.FILL
+                        paint.color = p.color(s.color, s.colorRole).toInt()
+                        c.drawCircle(x, h * 0.45f, hole, paint)
+                        paint.style = Paint.Style.STROKE
+                        paint.strokeCap = Paint.Cap.ROUND
+                        paint.strokeWidth = f.h * 0.07f
+                        paint.color = 0xFF8D9095.toInt()
+                        c.drawLine(x - step * 0.18f, -h * 0.9f, x, h * 0.45f, paint)
+                        paint.color = 0xFFD9DBDE.toInt()
+                        paint.strokeWidth = f.h * 0.035f
+                        c.drawLine(x - step * 0.2f, -h * 0.9f, x - step * 0.02f, h * 0.42f, paint)
+                        x += step
+                    }
                 }
                 else -> c.drawPath(Shapes.path(s.kind, f.w, f.h), paint)
             }
@@ -529,6 +691,20 @@ class Renderer(val fonts: Fonts) {
 
 /** Vector paths for stickers, mounts and vehicles, centred on (0,0). */
 object Shapes {
+    /** A rounded speech bubble filling most of [w]×[h], its tail reaching the bottom-left corner. */
+    fun bubble(w: Float, h: Float): Path {
+        val hw = w / 2; val hh = h / 2
+        val body = Path().apply { addOval(-hw, -hh, hw, hh * 0.62f, Path.Direction.CW) }
+        val tail = Path().apply {
+            moveTo(-hw * 0.42f, hh * 0.3f)
+            quadTo(-hw * 0.5f, hh * 0.75f, -hw * 0.78f, hh)
+            quadTo(-hw * 0.2f, hh * 0.72f, -hw * 0.08f, hh * 0.45f)
+            close()
+        }
+        body.op(tail, Path.Op.UNION)
+        return body
+    }
+
     fun path(kind: ShapeKind, w: Float, h: Float): Path {
         val p = Path()
         val hw = w / 2
@@ -587,6 +763,74 @@ object Shapes {
             else -> p.addRect(-hw, -hh, hw, hh, Path.Direction.CW)
         }
         return p
+    }
+
+    /** A ring drawn quickly with a grease pencil: a little over one turn, wobbling, the ends overlapping. */
+    fun pencilLoop(w: Float, h: Float): Path {
+        val p = Path()
+        val n = 90
+        for (i in 0..n) {
+            val t = i / n.toFloat()
+            val a = Math.toRadians(-150.0 + t * 400.0)
+            val k = 0.94f + 0.035f * sin(a * 3).toFloat() + 0.05f * t
+            val x = (cos(a) * w / 2 * k).toFloat()
+            val y = (sin(a) * h / 2 * k * (0.97f + 0.05f * t)).toFloat()
+            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+        }
+        return p
+    }
+
+    /** Two quick pencil strokes. */
+    fun pencilCross(w: Float, h: Float): Path {
+        val hw = w / 2; val hh = h / 2
+        return Path().apply {
+            moveTo(-hw * 0.82f, -hh * 0.78f); quadTo(-hw * 0.05f, -hh * 0.12f, hw * 0.78f, hh * 0.86f)
+            moveTo(hw * 0.8f, -hh * 0.82f); quadTo(hw * 0.02f, hh * 0.05f, -hw * 0.74f, hh * 0.8f)
+        }
+    }
+
+    /** A long strip of till roll, both ends torn off along the serrated edge. */
+    fun receipt(w: Float, h: Float): Path {
+        val hw = w / 2; val hh = h / 2
+        val tooth = (h * 0.025f).coerceIn(8f, 22f)
+        val p = Path()
+        p.moveTo(-hw + tooth, -hh); p.lineTo(hw - tooth, -hh)
+        var y = -hh; var out = false
+        while (y < hh) { y = minOf(y + tooth, hh); out = !out; p.lineTo(if (out) hw else hw - tooth, y) }
+        p.lineTo(-hw + tooth, hh)
+        out = false
+        while (y > -hh) { y = maxOf(y - tooth, -hh); out = !out; p.lineTo(if (out) -hw else -hw + tooth, y) }
+        p.close()
+        return p
+    }
+
+    /** A sheet with an arched window cut out of its middle. */
+    fun sheet(w: Float, h: Float): Path {
+        val hw = w / 2; val hh = h / 2
+        val ww = w * 0.31f
+        val top = -hh + h * 0.17f
+        val bottom = hh - h * 0.25f
+        val hole = Path().apply {
+            moveTo(-ww, bottom); lineTo(-ww, top + ww)
+            arcTo(RectF(-ww, top, ww, top + ww * 2), 180f, 180f)
+            lineTo(ww, bottom); close()
+        }
+        return Path().apply { addRect(-hw, -hh, hw, hh, Path.Direction.CW); op(hole, Path.Op.DIFFERENCE) }
+    }
+
+    /** A band of film with rounded sprocket holes along both edges. */
+    fun sprockets(w: Float, h: Float): Path {
+        val hw = w / 2; val hh = h / 2
+        val hole = Path()
+        val hwid = h * 0.055f; val hht = h * 0.04f
+        val step = h * 0.105f
+        var x = -hw + step / 2
+        while (x < hw) {
+            hole.addRoundRect(x - hwid / 2, -hh + h * 0.035f, x + hwid / 2, -hh + h * 0.035f + hht, hwid * 0.25f, hwid * 0.25f, Path.Direction.CW)
+            hole.addRoundRect(x - hwid / 2, hh - h * 0.035f - hht, x + hwid / 2, hh - h * 0.035f, hwid * 0.25f, hwid * 0.25f, Path.Direction.CW)
+            x += step
+        }
+        return Path().apply { addRect(-hw, -hh, hw, hh, Path.Direction.CW); op(hole, Path.Op.DIFFERENCE) }
     }
 
     fun star(w: Float, h: Float, points: Int, inner: Float): Path {
